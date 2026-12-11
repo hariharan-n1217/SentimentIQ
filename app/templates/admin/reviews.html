@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}All Reviews{% endblock %}
+{% block page_title %}Review Management{% endblock %}
+{% block breadcrumb %}SentimentIQ › Admin › Reviews{% endblock %}
+
+{% block content %}
+
+<!-- Filter bar -->
+<div class="card mb-4">
+  <div class="card-body" style="padding:14px 22px;">
+    <form method="GET" class="flex gap-3 items-center flex-wrap">
+      <div style="display:flex;gap:6px;">
+        <a href="{{ url_for('admin.reviews') }}"
+           class="btn btn-sm {{ 'btn-primary' if not sentiment else 'btn-ghost' }}">All</a>
+        <a href="{{ url_for('admin.reviews', sentiment='positive') }}"
+           class="btn btn-sm {{ 'btn-primary' if sentiment == 'positive' else 'btn-ghost' }}">
+          <i class="fa-solid fa-face-smile"></i> Positive
+        </a>
+        <a href="{{ url_for('admin.reviews', sentiment='negative') }}"
+           class="btn btn-sm {{ 'btn-primary' if sentiment == 'negative' else 'btn-ghost' }}">
+          <i class="fa-solid fa-face-frown"></i> Negative
+        </a>
+        <a href="{{ url_for('admin.reviews', sentiment='neutral') }}"
+           class="btn btn-sm {{ 'btn-primary' if sentiment == 'neutral' else 'btn-ghost' }}">
+          <i class="fa-solid fa-face-meh"></i> Neutral
+        </a>
+      </div>
+      <span class="text-sm text-muted" style="margin-left:auto;">
+        {{ reviews.total }} reviews found
+      </span>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body" style="padding:0;">
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Product</th>
+            <th>Reviewer</th>
+            <th>Review</th>
+            <th>Sentiment</th>
+            <th>Confidence</th>
+            <th>Rating</th>
+            <th>Source</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rev in reviews.items %}
+          <tr class="{{ 'bg-danger' if rev.is_flagged else '' }}" style="{{ 'background:var(--danger-bg);' if rev.is_flagged else '' }}">
+            <td class="muted">#{{ rev.id }}
+              {% if rev.is_flagged %}
+              <i class="fa-solid fa-flag text-crimson" title="Flagged"></i>
+              {% endif %}
+            </td>
+            <td style="font-weight:600;font-size:.83rem;max-width:120px;">
+              <div class="truncate">{{ rev.product.name }}</div>
+            </td>
+            <td class="muted" style="font-size:.82rem;">{{ rev.reviewer_name or 'Anonymous' }}</td>
+            <td style="max-width:250px;">
+              <div class="truncate" title="{{ rev.raw_text }}">
+                {{ rev.raw_text[:70] }}{% if rev.raw_text|length > 70 %}…{% endif %}
+              </div>
+            </td>
+            <td><span class="badge {{ rev.sentiment_badge_class() }}">{{ rev.sentiment_label | capitalize if rev.sentiment_label else '—' }}</span></td>
+            <td>
+              <div style="font-size:.85rem;font-weight:600;">{{ '%.1f'|format(rev.confidence or 0) }}%</div>
+            </td>
+            <td>
+              {% if rev.rating %}
+              <span style="color:#f59e0b;">{{ '★' * rev.rating }}</span>
+              {% else %}—{% endif %}
+            </td>
+            <td><span class="badge badge-user">{{ rev.source }}</span></td>
+            <td class="muted">{{ rev.created_at.strftime('%d %b %Y') }}</td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="9" style="text-align:center;padding:48px;color:var(--text-muted);">
+              No reviews found.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if reviews.pages > 1 %}
+  <div style="padding:16px 22px;border-top:1px solid var(--border-light);">
+    <div class="pagination">
+      {% if reviews.has_prev %}
+      <a href="{{ url_for('admin.reviews', page=reviews.prev_num, sentiment=sentiment) }}" class="page-link"><i class="fa-solid fa-chevron-left"></i></a>
+      {% endif %}
+      {% for p in reviews.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+        {% if p %}<a href="{{ url_for('admin.reviews', page=p, sentiment=sentiment) }}" class="page-link {% if p == reviews.page %}active{% endif %}">{{ p }}</a>
+        {% else %}<span class="page-link">…</span>{% endif %}
+      {% endfor %}
+      {% if reviews.has_next %}
+      <a href="{{ url_for('admin.reviews', page=reviews.next_num, sentiment=sentiment) }}" class="page-link"><i class="fa-solid fa-chevron-right"></i></a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

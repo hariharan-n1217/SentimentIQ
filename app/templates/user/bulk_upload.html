@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Bulk Review Upload{% endblock %}
+{% block page_title %}Bulk Review Upload{% endblock %}
+{% block breadcrumb %}SentimentIQ › Bulk Ingestion{% endblock %}
+
+{% block content %}
+
+<div style="max-width:740px; margin:0 auto; width:100%;">
+
+  <div class="card mb-6" style="border-radius:var(--radius-2xl); box-shadow:var(--shadow-md);">
+    <div class="card-header" style="padding:22px 28px;">
+      <div>
+        <span class="card-title" style="font-size:1.15rem;">
+          <i class="fa-solid fa-cloud-arrow-up" style="color:var(--crimson);"></i> Upload Dataset for NLP Processing
+        </span>
+        <div class="text-xs text-muted" style="margin-top:2px;">
+          Batch-ingest CSV or Excel sheets containing customer reviews for automated sentiment &amp; aspect classification
+        </div>
+      </div>
+      <span class="badge badge-admin"><i class="fa-solid fa-file-csv"></i> CSV &bull; XLSX</span>
+    </div>
+
+    <div class="card-body" style="padding:28px;">
+      <form method="POST" action="{{ url_for('user.bulk_upload') }}" enctype="multipart/form-data" id="uploadForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-group">
+          <label class="form-label" for="product_id">Target Product <span style="color:var(--crimson);">*</span></label>
+          <select id="product_id" name="product_id" class="form-select" required>
+            <option value="">— Select destination product —</option>
+            {% for p in products %}
+            <option value="{{ p.id }}">{{ p.name }} ({{ p.category.name }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Drag & Drop Zone -->
+        <div class="form-group">
+          <label class="form-label">Review Spreadsheet <span style="color:var(--crimson);">*</span></label>
+          <div id="dropZone" class="card" onclick="document.getElementById('review_file').click()"
+               style="border:1.5px dashed var(--apple-border-strong); background:rgba(0,0,0,0.015); border-radius:var(--radius-xl); padding:40px 24px; text-align:center; cursor:pointer; transition:var(--transition);">
+            <div id="dropIcon" style="width:52px; height:52px; border-radius:var(--radius-md); background:rgba(225,29,72,0.08); color:var(--crimson); display:grid; place-items:center; font-size:1.5rem; margin:0 auto 14px; transition:transform 0.25s var(--ease-spring);">
+              <i class="fa-solid fa-file-arrow-up"></i>
+            </div>
+            <div class="upload-title" id="dropTitle" style="font-weight:700; font-size:1.05rem; color:var(--apple-text); margin-bottom:4px;">
+              Drag &amp; drop review dataset here
+            </div>
+            <div class="upload-sub" style="font-size:0.82rem; color:var(--apple-text-tertiary);">
+              or click to browse — CSV, XLSX, XLS (max 16 MB)
+            </div>
+            <div id="fileInfo" style="margin-top:16px; display:none;">
+              <span class="badge badge-positive" id="fileNameBadge" style="padding:6px 14px; font-size:0.82rem;"></span>
+            </div>
+          </div>
+          <input type="file" id="review_file" name="review_file"
+                 accept=".csv,.xlsx,.xls" style="display:none;" required
+                 onchange="handleFileSelect(this)">
+        </div>
+
+        <!-- Progress Bar -->
+        <div id="progressWrap" style="display:none; margin-bottom:20px; padding:14px 18px; background:rgba(0,0,0,0.025); border-radius:var(--radius-lg); border:1px solid var(--apple-hairline);">
+          <div style="display:flex; justify-content:space-between; font-size:0.82rem; font-weight:600; margin-bottom:8px;">
+            <span style="color:var(--crimson);"><i class="fa-solid fa-circle-notch fa-spin"></i> Processing NLP Batch…</span>
+            <span id="progressPct" class="tabular-nums">0%</span>
+          </div>
+          <div style="height:6px; background:rgba(0,0,0,0.06); border-radius:var(--radius-full); overflow:hidden;">
+            <div id="progressBar" style="height:100%; width:0; background:linear-gradient(90deg, var(--crimson) 0%, #FB7185 100%); border-radius:var(--radius-full); transition:width 0.4s ease;"></div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg w-full" id="uploadBtn" style="font-weight:700;">
+          <i class="fa-solid fa-rocket"></i> Ingest &amp; Run Sentiment Engine
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Format Guide Card -->
+  <div class="card" style="border-radius:var(--radius-xl); box-shadow:var(--shadow-sm);">
+    <div class="card-header">
+      <span class="card-title"><i class="fa-solid fa-circle-info" style="color:var(--crimson);"></i> Spreadsheet Format Specification</span>
+    </div>
+    <div class="card-body">
+      <p style="margin-bottom:16px; font-size:0.88rem; color:var(--apple-text-secondary);">
+        Ensure your dataset contains at least one column with customer feedback. The following column headers are detected automatically:
+      </p>
+
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr><th>Target Field</th><th>Recognized Column Headers</th><th>Requirement</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Review Text</strong></td>
+              <td><code>text</code>, <code>review</code>, <code>comment</code>, <code>feedback</code>, <code>review_text</code></td>
+              <td><span class="badge badge-negative">Mandatory</span></td>
+            </tr>
+            <tr>
+              <td><strong>Rating</strong></td>
+              <td><code>rating</code>, <code>score</code>, <code>stars</code></td>
+              <td><span class="badge badge-positive">Optional</span></td>
+            </tr>
+            <tr>
+              <td><strong>Customer Name</strong></td>
+              <td><code>name</code>, <code>reviewer</code>, <code>customer</code></td>
+              <td><span class="badge badge-positive">Optional</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <span class="text-xs text-muted">Ready-to-use template with verified format:</span>
+        <a href="{{ url_for('static', filename='images/sample_reviews.csv') }}" class="btn btn-outline btn-sm" style="font-weight:600;">
+          <i class="fa-solid fa-download"></i> Download Sample CSV
+        </a>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const zone = document.getElementById('dropZone');
+  const dropIcon = document.getElementById('dropIcon');
+
+  zone.addEventListener('dragover', e => {
+    e.preventDefault();
+    zone.style.borderColor = 'var(--crimson)';
+    zone.style.background = 'rgba(225, 29, 72, 0.04)';
+    if (dropIcon) dropIcon.style.transform = 'scale(1.15)';
+  });
+
+  zone.addEventListener('dragleave', () => {
+    zone.style.borderColor = 'var(--apple-border-strong)';
+    zone.style.background = 'rgba(0,0,0,0.015)';
+    if (dropIcon) dropIcon.style.transform = 'scale(1)';
+  });
+
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.style.borderColor = 'var(--apple-border-strong)';
+    zone.style.background = 'rgba(0,0,0,0.015)';
+    if (dropIcon) dropIcon.style.transform = 'scale(1)';
+
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      document.getElementById('review_file').files = dt.files;
+      showFileInfo(file);
+    }
+  });
+
+  function handleFileSelect(input) {
+    if (input.files[0]) showFileInfo(input.files[0]);
+  }
+
+  function showFileInfo(file) {
+    const info  = document.getElementById('fileInfo');
+    const badge = document.getElementById('fileNameBadge');
+    const title = document.getElementById('dropTitle');
+    badge.innerHTML = `<i class="fa-solid fa-file-check" style="margin-right:6px;"></i> ${file.name} (${(file.size/1024).toFixed(1)} KB)`;
+    info.style.display = 'block';
+    title.textContent = 'Dataset Attached & Ready';
+  }
+
+  document.getElementById('uploadForm').addEventListener('submit', function() {
+    document.getElementById('progressWrap').style.display = 'block';
+    const btn = document.getElementById('uploadBtn');
+    btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Processing Batch NLP Engine…';
+    btn.disabled = true;
+
+    let pct = 0;
+    const bar = document.getElementById('progressBar');
+    const lbl = document.getElementById('progressPct');
+    const iv = setInterval(() => {
+      pct = Math.min(pct + Math.random() * 12, 92);
+      bar.style.width = pct + '%';
+      lbl.textContent = Math.round(pct) + '%';
+    }, 250);
+  });
+</script>
+{% endblock %}

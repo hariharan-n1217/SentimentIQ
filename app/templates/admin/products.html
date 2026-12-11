@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block title %}Manage Products{% endblock %}
+{% block page_title %}Product Management{% endblock %}
+{% block breadcrumb %}SentimentIQ › Product Inventory{% endblock %}
+
+{% block content %}
+<div
+  style="display:flex; align-items:center; justify-content:space-between; margin-bottom:28px; flex-wrap:wrap; gap:16px;">
+  <div>
+    <h1 style="font-size:1.85rem; font-weight:800; letter-spacing:-0.03em; margin-bottom:4px;">
+      Products <span class="badge badge-admin" style="font-size:0.85rem; vertical-align:middle; margin-left:6px;">{{
+        products.total }}</span>
+    </h1>
+    <p style="font-size:0.92rem; color:var(--apple-text-secondary);">Manage, analyze and synchronize your e-commerce
+      product catalogue</p>
+  </div>
+  <a href="{{ url_for('admin.add_product') }}" class="btn btn-primary" style="font-weight:700;">
+    <i class="fa-solid fa-plus"></i> Add Product
+  </a>
+</div>
+
+<!-- ── Live URL Scraper Quick Bar ───────────────────────────────────────────── -->
+<div class="card mb-6 ecommerce-link-card" style="box-shadow:var(--shadow-sm); border-radius:var(--radius-xl);">
+  <div class="card-body" style="padding:18px 24px;">
+    <form method="POST" action="{{ url_for('admin.scrape_live_link') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;" class="link-fetch-container">
+        <span
+          style="font-weight:700; font-size:0.9rem; color:var(--apple-text); display:flex; align-items:center; gap:8px;">
+          <i class="fa-solid fa-bolt" style="color:var(--crimson);"></i> Live Scraper:
+        </span>
+        <div style="position:relative; flex:1; min-width:260px;">
+          <i class="fa-solid fa-link"
+            style="position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--apple-text-tertiary); font-size:0.85rem;"></i>
+          <input type="url" name="live_url" class="form-control" style="padding-left:38px;"
+            placeholder="Paste Amazon, Flipkart or Shopsy link to ingest live reviews…" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm" style="font-weight:700; padding:10px 20px;">
+          <i class="fa-solid fa-magnifying-glass-chart"></i> Ingest Reviews
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Segmented Apple Filter Bar ───────────────────────────────────────────── -->
+<div class="card mb-6" style="border-radius:var(--radius-xl); box-shadow:var(--shadow-xs);">
+  <div class="card-body" style="padding:16px 24px;">
+    <form method="GET" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+      <div style="position:relative; flex:1; max-width:320px; min-width:200px;">
+        <i class="fa-solid fa-magnifying-glass"
+          style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--apple-text-tertiary); font-size:0.85rem;"></i>
+        <input type="text" name="q" class="form-control" style="padding-left:36px;"
+          placeholder="Search products by title or brand…" value="{{ search }}">
+      </div>
+      <div style="max-width:240px; min-width:180px;">
+        <select name="cat" class="form-select">
+          <option value="">All Categories</option>
+          {% for c in categories %}
+          <option value="{{ c.id }}" {% if cat_id==c.id %}selected{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm" style="font-weight:600;">
+        <i class="fa-solid fa-sliders"></i> Filter
+      </button>
+      {% if search or cat_id %}
+      <a href="{{ url_for('admin.products') }}" class="btn btn-ghost btn-sm">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+{% if products.items %}
+<div class="products-grid">
+  {% for p in products.items %}
+  <div class="product-card">
+    <div class="product-img-wrap">
+      {% if p.image_url %}
+      <img src="{{ p.get_image_url() }}" alt="{{ p.name }}" class="product-img">
+      {% else %}
+      <div class="product-img-placeholder">
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"
+          stroke-linecap="round" stroke-linejoin="round" style="opacity:0.4;">
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+          <path d="M3 6h18" />
+          <path d="M16 10a4 4 0 0 1-8 0" />
+        </svg>
+      </div>
+      {% endif %}
+      <div style="position:absolute; top:12px; right:12px;">
+        <span class="badge"
+          style="background:rgba(255,255,255,0.85); backdrop-filter:blur(8px); color:var(--apple-text); border:1px solid rgba(0,0,0,0.06); font-weight:700; box-shadow:var(--shadow-xs);">
+          {{ p.category.name }}
+        </span>
+      </div>
+    </div>
+
+    <div class="product-body">
+      <div class="product-name truncate" title="{{ p.name }}">{{ p.name }}</div>
+      {% if p.brand %}
+      <div class="text-xs text-muted" style="margin-bottom:8px; font-weight:500;">Brand: {{ p.brand }}</div>
+      {% endif %}
+
+      {% set s = p.sentiment_summary() %}
+      <div style="margin-bottom:14px;">
+        <div
+          style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; margin-bottom:6px;">
+          <span style="color:var(--apple-text-secondary); font-weight:600;"><i class="fa-solid fa-comments"></i> {{
+            s.total }} reviews</span>
+          {% if s.total > 0 %}
+          <span style="font-weight:700; color:var(--success);">{{ s.pos_pct }}% pos</span>
+          {% else %}
+          <span class="text-muted">No data</span>
+          {% endif %}
+        </div>
+
+        <!-- Sentiment Mini Bar -->
+        {% if s.total > 0 %}
+        <div
+          style="display:flex; height:6px; border-radius:var(--radius-full); overflow:hidden; background:rgba(0,0,0,0.06);">
+          <div style="width:{{ s.pos_pct }}%; background:var(--success);"></div>
+          <div style="width:{{ s.neu_pct }}%; background:var(--neutral-color);"></div>
+          <div style="width:{{ s.neg_pct }}%; background:var(--crimson);"></div>
+        </div>
+        {% else %}
+        <div style="height:6px; border-radius:var(--radius-full); background:rgba(0,0,0,0.05);"></div>
+        {% endif %}
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div style="margin-top:auto; display:grid; gap:8px;">
+        <form method="POST" action="{{ url_for('admin.sync_live_reviews', pid=p.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-outline btn-sm w-full" style="font-weight:600;"
+            title="Ingest latest customer reviews">
+            <i class="fa-solid fa-arrows-rotate" style="color:var(--crimson);"></i> Sync Reviews
+          </button>
+        </form>
+
+        <div style="display:flex; gap:8px;">
+          <a href="{{ url_for('admin.edit_product', pid=p.id) }}" class="btn btn-ghost btn-sm"
+            style="flex:1; border:1px solid var(--apple-hairline); justify-content:center;">
+            <i class="fa-solid fa-pen-to-square"></i> Edit
+          </a>
+          <a href="{{ url_for('dashboard.index', product_id=p.id) }}" class="btn btn-ghost btn-sm"
+            style="border:1px solid var(--apple-hairline); justify-content:center;" title="View Analytics">
+            <i class="fa-solid fa-chart-pie" style="color:var(--crimson);"></i>
+          </a>
+          <form method="POST" action="{{ url_for('admin.delete_product_route', pid=p.id) }}"
+            onsubmit="return confirm('Permanently delete {{ p.name }} and all its sentiment records?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-ghost btn-sm"
+              style="color:var(--danger); border:1px solid var(--apple-hairline);" title="Delete Product">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if products.pages > 1 %}
+<div style="display:flex; justify-content:center; gap:8px; margin-top:36px; align-items:center;">
+  {% if products.has_prev %}
+  <a href="{{ url_for('admin.products', page=products.prev_num, q=search, cat=cat_id) }}"
+    class="btn btn-outline btn-sm">
+    <i class="fa-solid fa-chevron-left"></i>
+  </a>
+  {% endif %}
+  <span class="text-xs text-muted" style="font-weight:600; padding:0 8px;">Page {{ products.page }} of {{ products.pages
+    }}</span>
+  {% if products.has_next %}
+  <a href="{{ url_for('admin.products', page=products.next_num, q=search, cat=cat_id) }}"
+    class="btn btn-outline btn-sm">
+    <i class="fa-solid fa-chevron-right"></i>
+  </a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<!-- Apple Minimal Empty State -->
+<div class="card" style="text-align:center; padding:80px 32px; border-radius:var(--radius-2xl);">
+  <div
+    style="width:72px; height:72px; border-radius:var(--radius-xl); background:rgba(0,0,0,0.03); color:var(--apple-text-tertiary); display:grid; place-items:center; font-size:2.2rem; margin:0 auto 20px;">
+    <i class="fa-solid fa-box-open"></i>
+  </div>
+  <h2 style="margin-bottom:8px; font-size:1.6rem;">No Products Found</h2>
+  <p style="color:var(--apple-text-secondary); max-width:440px; margin:0 auto 24px;">
+    {{ 'No products matched your search or category filter.' if search or cat_id else 'Start by adding your first
+    product to activate AI review intelligence.' }}
+  </p>
+  <a href="{{ url_for('admin.add_product') }}" class="btn btn-primary btn-lg" style="font-weight:700;">
+    <i class="fa-solid fa-plus"></i> Add First Product
+  </a>
+</div>
+{% endif %}
+
+{% endblock %}

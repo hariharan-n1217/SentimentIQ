@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Product Catalog{% endblock %}
+{% block page_title %}Product Catalog{% endblock %}
+{% block breadcrumb %}SentimentIQ › Customer Catalog{% endblock %}
+
+{% block content %}
+
+<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:32px; flex-wrap:wrap; gap:16px;">
+  <div>
+    <h1 style="font-size:1.85rem; font-weight:800; letter-spacing:-0.03em; margin-bottom:4px;">
+      Welcome, {{ current_user.full_name.split()[0] if current_user.is_authenticated else 'Guest' }} 👋
+    </h1>
+    <p style="font-size:0.92rem; color:var(--apple-text-secondary);">
+      Explore verified products, inspect live AI sentiment breakdown, and contribute customer feedback.
+    </p>
+  </div>
+  <a href="{{ url_for('user.submit_review') }}" class="btn btn-primary" style="font-weight:700;">
+    <i class="fa-solid fa-pen-to-square"></i> Write a Review
+  </a>
+</div>
+
+{% if products %}
+<div class="products-grid">
+  {% for product in products %}
+  <div class="product-card">
+    <div class="product-img-wrap">
+      {% if product.image_url %}
+      <img src="{{ product.get_image_url() }}" alt="{{ product.name }}" class="product-img">
+      {% else %}
+      <div class="product-img-placeholder">
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.4;">
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>
+        </svg>
+      </div>
+      {% endif %}
+      <div style="position:absolute; top:12px; right:12px;">
+        <span class="badge" style="background:rgba(255,255,255,0.85); backdrop-filter:blur(8px); color:var(--apple-text); border:1px solid rgba(0,0,0,0.06); font-weight:700; box-shadow:var(--shadow-xs);">
+          {{ product.category.name }}
+        </span>
+      </div>
+    </div>
+
+    <div class="product-body">
+      <div class="product-name truncate" title="{{ product.name }}">{{ product.name }}</div>
+      {% if product.brand %}
+      <div class="text-xs text-muted" style="margin-bottom:8px; font-weight:500;">Brand: {{ product.brand }}</div>
+      {% endif %}
+
+      {% set s = product.sentiment_summary() %}
+      {% if s.total > 0 %}
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+        <span class="badge badge-positive" style="font-size:0.75rem;">↑ {{ s.pos_pct }}% Positive</span>
+        <span class="badge badge-negative" style="font-size:0.75rem;">↓ {{ s.neg_pct }}% Negative</span>
+      </div>
+
+      <!-- Sentiment Mini Bar -->
+      <div style="display:flex; height:6px; border-radius:var(--radius-full); overflow:hidden; background:rgba(0,0,0,0.06); margin-bottom:12px;">
+        <div style="width:{{ s.pos_pct }}%; background:var(--success);"></div>
+        <div style="width:{{ s.neu_pct }}%; background:var(--neutral-color);"></div>
+        <div style="width:{{ s.neg_pct }}%; background:var(--crimson);"></div>
+      </div>
+
+      <div class="product-stats">
+        <span class="product-stat"><i class="fa-solid fa-star" style="color:#F59E0B;"></i> <strong>{{ s.avg_rating }}</strong>/5.0</span>
+        <span class="product-stat"><i class="fa-solid fa-comments"></i> {{ s.total }} reviews</span>
+      </div>
+      {% else %}
+      <div style="padding:10px 0; font-size:0.85rem; color:var(--apple-text-tertiary);">
+        <i class="fa-regular fa-comment-dots" style="margin-right:4px;"></i> Be the first customer to review!
+      </div>
+      {% endif %}
+
+      <div style="margin-top:auto; padding-top:14px;">
+        <a href="{{ url_for('user.submit_review') }}?product_id={{ product.id }}"
+           class="btn btn-outline btn-sm w-full" style="font-weight:600; justify-content:center;">
+          <i class="fa-solid fa-pen-to-square" style="color:var(--crimson);"></i> Review This Product
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<!-- Apple Minimal Empty State -->
+<div class="card" style="text-align:center; padding:80px 32px; border-radius:var(--radius-2xl);">
+  <div style="width:72px; height:72px; border-radius:var(--radius-xl); background:rgba(0,0,0,0.03); color:var(--apple-text-tertiary); display:grid; place-items:center; font-size:2.2rem; margin:0 auto 20px;">
+    <i class="fa-solid fa-boxes-stacked"></i>
+  </div>
+  <h2 style="margin-bottom:8px; font-size:1.6rem;">No Products in Catalog</h2>
+  <p style="color:var(--apple-text-secondary); max-width:440px; margin:0 auto 24px;">
+    A store manager has not published products to this workspace yet. Check back soon!
+  </p>
+</div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,308 @@
+{% extends "base.html" %}
+
+{% block title %}Compare Products{% endblock %}
+{% block page_title %}Product Comparison{% endblock %}
+{% block breadcrumb %}SentimentIQ › Analytics › Head-to-Head Compare{% endblock %}
+
+{% block content %}
+
+<!-- ── Dual Selector Card with Central VS Badge ────────────────────────────── -->
+<div class="card mb-6" style="border-radius:var(--radius-2xl); box-shadow:var(--shadow-sm);">
+  <div class="card-header" style="padding:22px 28px;">
+    <div>
+      <span class="card-title" style="font-size:1.15rem;">
+        <i class="fa-solid fa-code-compare" style="color:var(--crimson);"></i> Head-to-Head Sentiment Compare
+      </span>
+      <div class="text-xs text-muted" style="margin-top:2px;">
+        Select two products to contrast customer sentiment metrics, average ratings, and aspect issue distributions.
+      </div>
+    </div>
+  </div>
+
+  <div class="card-body" style="padding:28px;">
+    <form method="GET" action="{{ url_for('dashboard.compare') }}"
+      style="display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
+      <div style="flex:1; min-width:240px;">
+        <label class="form-label" for="p1">Product A</label>
+        <select name="p1" id="p1" class="form-select" required>
+          <option value="">— Select Product A —</option>
+          {% for p in products %}
+          <option value="{{ p.id }}" {% if p1 and p1.id==p.id %}selected{% endif %}>{{ p.name }} ({{ p.category.name }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Glowing VS Pill Badge -->
+      <div style="display:grid; place-items:center; padding:0 8px; margin-top:20px;">
+        <div
+          style="width:44px; height:44px; border-radius:var(--radius-full); background:linear-gradient(135deg, var(--crimson) 0%, var(--crimson-dark) 100%); color:#fff; display:grid; place-items:center; font-weight:800; font-size:0.95rem; box-shadow:0 0 16px var(--crimson-glow); letter-spacing:0.04em;">
+          VS
+        </div>
+      </div>
+
+      <div style="flex:1; min-width:240px;">
+        <label class="form-label" for="p2">Product B</label>
+        <select name="p2" id="p2" class="form-select" required>
+          <option value="">— Select Product B —</option>
+          {% for p in products %}
+          <option value="{{ p.id }}" {% if p2 and p2.id==p.id %}selected{% endif %}>{{ p.name }} ({{ p.category.name }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="margin-top:22px;">
+        <button type="submit" class="btn btn-primary" style="padding:12px 24px; font-weight:700;">
+          <i class="fa-solid fa-arrows-left-right"></i> Run Comparison
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if p1 and p2 and s1 and s2 %}
+
+<!-- ── Dual Mirrored Cards Grid ─────────────────────────────────────────────── -->
+<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:24px; margin-bottom:28px;">
+
+  <!-- Product A Card -->
+  <div class="card"
+    style="border-radius:var(--radius-2xl); box-shadow:var(--shadow-md); border-top:4px solid var(--crimson);">
+    <div class="card-header" style="padding:20px 24px;">
+      <div>
+        <div style="font-size:1.15rem; font-weight:700; color:var(--apple-text);">{{ p1.name }}</div>
+        <div class="text-xs text-muted" style="margin-top:2px;">{{ p1.category.name }}</div>
+      </div>
+      <span class="badge" style="background:var(--crimson-pale); color:var(--crimson); font-weight:700;">Product
+        A</span>
+    </div>
+
+    <div class="card-body" style="padding:24px;">
+      <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:12px; margin-bottom:20px;">
+        <div
+          style="background:rgba(0,0,0,0.025); border:1px solid var(--apple-hairline); padding:14px; border-radius:var(--radius); text-align:center;">
+          <div class="stat-value" style="font-size:1.45rem;">{{ s1.total }}</div>
+          <div class="stat-label">Total Reviews</div>
+        </div>
+        <div
+          style="background:rgba(0,0,0,0.025); border:1px solid var(--apple-hairline); padding:14px; border-radius:var(--radius); text-align:center;">
+          <div class="stat-value" style="font-size:1.45rem; color:#F59E0B;">{{ s1.avg_rating }}★</div>
+          <div class="stat-label">Average Rating</div>
+        </div>
+      </div>
+
+      <!-- Sentiment Breakdown Rows -->
+      {% for label, pct, color in [('Positive', s1.pos_pct, '#10B981'), ('Neutral', s1.neu_pct, '#6366F1'), ('Negative',
+      s1.neg_pct, '#E11D48')] %}
+      <div style="margin-bottom:12px;">
+        <div
+          style="display:flex; justify-content:space-between; font-size:0.82rem; font-weight:600; margin-bottom:4px;">
+          <span style="color:var(--apple-text);">{{ label }}</span>
+          <span style="color:{{ color }}; font-weight:700;">{{ pct }}%</span>
+        </div>
+        <div style="height:6px; background:rgba(0,0,0,0.06); border-radius:var(--radius-full); overflow:hidden;">
+          <div
+            style="width:{{ pct }}%; height:100%; background:{{ color }}; border-radius:var(--radius-full); transition:width 0.8s ease;">
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+
+      <div style="height:190px; position:relative; margin-top:20px;">
+        <canvas id="chartA"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Product B Card -->
+  <div class="card"
+    style="border-radius:var(--radius-2xl); box-shadow:var(--shadow-md); border-top:4px solid var(--info);">
+    <div class="card-header" style="padding:20px 24px;">
+      <div>
+        <div style="font-size:1.15rem; font-weight:700; color:var(--apple-text);">{{ p2.name }}</div>
+        <div class="text-xs text-muted" style="margin-top:2px;">{{ p2.category.name }}</div>
+      </div>
+      <span class="badge" style="background:var(--info-bg); color:var(--info-text); font-weight:700;">Product B</span>
+    </div>
+
+    <div class="card-body" style="padding:24px;">
+      <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:12px; margin-bottom:20px;">
+        <div
+          style="background:rgba(0,0,0,0.025); border:1px solid var(--apple-hairline); padding:14px; border-radius:var(--radius); text-align:center;">
+          <div class="stat-value" style="font-size:1.45rem;">{{ s2.total }}</div>
+          <div class="stat-label">Total Reviews</div>
+        </div>
+        <div
+          style="background:rgba(0,0,0,0.025); border:1px solid var(--apple-hairline); padding:14px; border-radius:var(--radius); text-align:center;">
+          <div class="stat-value" style="font-size:1.45rem; color:#F59E0B;">{{ s2.avg_rating }}★</div>
+          <div class="stat-label">Average Rating</div>
+        </div>
+      </div>
+
+      <!-- Sentiment Breakdown Rows -->
+      {% for label, pct, color in [('Positive', s2.pos_pct, '#10B981'), ('Neutral', s2.neu_pct, '#6366F1'), ('Negative',
+      s2.neg_pct, '#E11D48')] %}
+      <div style="margin-bottom:12px;">
+        <div
+          style="display:flex; justify-content:space-between; font-size:0.82rem; font-weight:600; margin-bottom:4px;">
+          <span style="color:var(--apple-text);">{{ label }}</span>
+          <span style="color:{{ color }}; font-weight:700;">{{ pct }}%</span>
+        </div>
+        <div style="height:6px; background:rgba(0,0,0,0.06); border-radius:var(--radius-full); overflow:hidden;">
+          <div
+            style="width:{{ pct }}%; height:100%; background:{{ color }}; border-radius:var(--radius-full); transition:width 0.8s ease;">
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+
+      <div style="height:190px; position:relative; margin-top:20px;">
+        <canvas id="chartB"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Side-by-Side Comparison Grouped Bar Chart ────────────────────────────── -->
+<div class="card mb-6" style="border-radius:var(--radius-2xl); box-shadow:var(--shadow-sm);">
+  <div class="card-header">
+    <span class="card-title"><i class="fa-solid fa-chart-column" style="color:var(--crimson);"></i> Side-by-Side
+      Polarity Distribution</span>
+  </div>
+  <div class="card-body">
+    <div style="height:260px; position:relative;">
+      <canvas id="compareChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ── Verdict Summary Card ─────────────────────────────────────────────────── -->
+<div class="card"
+  style="border-radius:var(--radius-2xl); box-shadow:var(--shadow-md); text-align:center; padding:36px 28px;">
+  {% set winner = p1.name if s1.pos_pct >= s2.pos_pct else p2.name %}
+  {% set winner_pct = s1.pos_pct if s1.pos_pct >= s2.pos_pct else s2.pos_pct %}
+  {% set diff = (s1.pos_pct - s2.pos_pct)|abs %}
+
+  <div
+    style="width:68px; height:68px; border-radius:var(--radius-full); background:rgba(245,158,11,0.12); color:#F59E0B; display:grid; place-items:center; font-size:2rem; margin:0 auto 16px; box-shadow:0 0 20px rgba(245,158,11,0.2);">
+    🏆
+  </div>
+
+  <h3 style="font-size:1.65rem; font-weight:800; letter-spacing:-0.03em; margin-bottom:6px;">
+    {{ winner }} Leads the Comparison
+  </h3>
+  <p style="color:var(--apple-text-secondary); max-width:480px; margin:0 auto 16px; font-size:0.95rem;">
+    Dominating customer reception with <strong style="color:var(--success);">{{ winner_pct }}%</strong> positive
+    sentiment (+{{ "%.1f"|format(diff) }}% net polarity margin).
+  </p>
+
+  {% if s1.neg_pct > 35 or s2.neg_pct > 35 %}
+  <div class="alert alert-warning"
+    style="display:inline-flex; align-items:center; gap:8px; border-radius:var(--radius-md); margin-top:8px;">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    One or both products surpass the 35% negative feedback threshold — investigate aspect defects in the Dashboard.
+  </div>
+  {% endif %}
+</div>
+
+{% else %}
+
+<!-- Apple Minimal Empty State -->
+<div class="card" style="text-align:center; padding:80px 32px; border-radius:var(--radius-2xl);">
+  <div
+    style="width:72px; height:72px; border-radius:var(--radius-xl); background:rgba(0,0,0,0.03); color:var(--apple-text-tertiary); display:grid; place-items:center; font-size:2.2rem; margin:0 auto 20px;">
+    <i class="fa-solid fa-code-compare"></i>
+  </div>
+  <h2 style="margin-bottom:8px; font-size:1.6rem;">Select Two Products to Compare</h2>
+  <p style="color:var(--apple-text-secondary); max-width:440px; margin:0 auto;">
+    Choose two catalogue items in the selector above to generate side-by-side sentiment telemetry and verdict summaries.
+  </p>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+{% if p1 and p2 and s1 and s2 %}
+<script>
+  const mkDoughnut = (id, data, colors) => new Chart(document.getElementById(id), {
+    type: 'doughnut',
+    data: {
+      labels: ['Positive', 'Neutral', 'Negative'],
+      datasets: [{
+        data,
+        backgroundColor: colors,
+        borderWidth: 0,
+        borderRadius: 8,
+        hoverOffset: 4
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '70%',
+      animation: { duration: 1000, easing: 'easeOutQuart' },
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { boxWidth: 10, padding: 12, font: { size: 11, weight: '600' } }
+        }
+      },
+    }
+  });
+
+  const colors = ['#10B981', '#6366F1', '#E11D48'];
+  mkDoughnut('chartA', [{{ s1.positive }}, {{ s1.neutral }}, {{ s1.negative }}], colors);
+  mkDoughnut('chartB', [{{ s2.positive }}, {{ s2.neutral }}, {{ s2.negative }}], colors);
+
+  // Grouped Bar Comparison Chart
+  new Chart(document.getElementById('compareChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Positive', 'Neutral', 'Negative'],
+      datasets: [
+        {
+          label: '{{ p1.name }}',
+          data: [{{ s1.pos_pct }}, {{ s1.neu_pct }}, {{ s1.neg_pct }}],
+    backgroundColor: '#E11D48',
+    borderRadius: 8,
+    barPercentage: 0.65,
+        },
+    {
+      label: '{{ p2.name }}',
+      data: [{{ s2.pos_pct }}, {{ s2.neu_pct }}, {{ s2.neg_pct }}],
+    backgroundColor: '#0284C7',
+    borderRadius: 8,
+    barPercentage: 0.65,
+        },
+      ],
+    },
+    options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 1200, easing: 'easeOutQuart' },
+    plugins: {
+      legend: {
+        position: 'top',
+        labels: { font: { weight: '600' }, boxWidth: 12 }
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        max: 100,
+        ticks: { callback: v => v + '%', font: { size: 11, weight: '600' } },
+        grid: { color: 'rgba(0,0,0,0.04)' },
+      },
+      x: {
+        grid: { display: false },
+        ticks: { font: { size: 12, weight: '700' } }
+      },
+    }
+  }
+  });
+</script>
+{% endif %}
+{% endblock %}

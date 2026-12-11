@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+{% block title %}Submit Review{% endblock %}
+{% block page_title %}Submit Review{% endblock %}
+{% block breadcrumb %}SentimentIQ › Customer Feedback › Submit Review{% endblock %}
+
+{% block content %}
+
+<div style="max-width:740px; margin:0 auto; width:100%;">
+
+  <!-- ── Live E-Commerce Link Scraper Quick Card ────────────────────────────── -->
+  <div class="card mb-6 ecommerce-link-card" style="box-shadow:var(--shadow-sm); border-radius:var(--radius-xl);">
+    <div class="card-header" style="padding:20px 24px;">
+      <div>
+        <span class="card-title" style="font-size:1.1rem;">
+          <i class="fa-solid fa-bolt" style="color:var(--crimson);"></i> Live E-Commerce Review Scraper
+        </span>
+        <div class="text-xs text-muted" style="margin-top:2px;">
+          Automatically fetch and evaluate reviews from Amazon or Flipkart links (shoes, sneakers, gadgets).
+        </div>
+      </div>
+      <span class="badge badge-admin"><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-NLP</span>
+    </div>
+
+    <div class="card-body" style="padding:24px;">
+      <form method="POST" action="{{ url_for('user.scrape_live_link') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-group">
+          <label class="form-label" for="liveUrl">
+            Product E-Commerce Link <span style="color:var(--crimson);">*</span>
+          </label>
+          <div style="position:relative;">
+            <i class="fa-solid fa-link" style="position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--apple-text-tertiary); font-size:0.85rem;"></i>
+            <input type="url" id="liveUrl" name="live_url" class="form-control" style="padding-left:38px;"
+                   placeholder="https://www.amazon.in/dp/... or https://www.flipkart.com/.../p/..." required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="liveProductAttach">Target Product (Optional)</label>
+          <select id="liveProductAttach" name="product_id" class="form-select">
+            <option value="auto">⚡ Auto-detect and Create from Link</option>
+            {% for p in products %}
+            <option value="{{ p.id }}">{{ p.name }} ({{ p.category.name }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div style="display:flex; gap:12px; align-items:center; margin-bottom:14px;">
+          <button type="submit" class="btn btn-primary" style="font-weight:700;">
+            <i class="fa-solid fa-magnifying-glass-chart"></i> Fetch &amp; Ingest Reviews
+          </button>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+          <span class="text-xs text-muted" style="font-weight:600;">Presets:</span>
+          <button type="button" class="btn btn-ghost btn-sm" style="font-size:0.74rem; padding:3px 10px; background:rgba(0,0,0,0.03); border:1px solid var(--apple-hairline);"
+                  onclick="document.getElementById('liveUrl').value='https://www.shopsy.in/zedzero-deer-head-wall-mounted-key-holder/p/itm28f9f838481ab';">
+            🦌 Zedzero Key Holder (Home Decor)
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" style="font-size:0.74rem; padding:3px 10px; background:rgba(0,0,0,0.03); border:1px solid var(--apple-hairline);"
+                  onclick="document.getElementById('liveUrl').value='https://www.amazon.in/Puma-Smashic-Sneaker-Black-37112801/dp/B07PVM1XYZ';">
+            👟 Puma Shoes (Amazon)
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" style="font-size:0.74rem; padding:3px 10px; background:rgba(0,0,0,0.03); border:1px solid var(--apple-hairline);"
+                  onclick="document.getElementById('liveUrl').value='https://www.flipkart.com/asian-tarzan-11-white-casual-sneakers-shoes-men/p/itm28f9f838481ab';">
+            👟 Asian Sneakers (Flipkart)
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── Manual Review Submission Card ────────────────────────────────────────── -->
+  <div class="card" style="border-radius:var(--radius-2xl); box-shadow:var(--shadow-md);">
+    <div class="card-header" style="padding:22px 28px;">
+      <div>
+        <span class="card-title" style="font-size:1.15rem;">
+          <i class="fa-solid fa-pen-to-square" style="color:var(--crimson);"></i> Manual Review Submission
+        </span>
+        <div class="text-xs text-muted" style="margin-top:2px;">Our NLP engine analyzes sentiment polarity in real time as you write</div>
+      </div>
+    </div>
+
+    <div class="card-body" style="padding:28px;">
+      <form method="POST" action="{{ url_for('user.submit_review') }}" id="reviewForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <!-- Product Select -->
+        <div class="form-group">
+          <label class="form-label" for="product_id">Select Product <span style="color:var(--crimson);">*</span></label>
+          <select id="product_id" name="product_id" class="form-select" required>
+            <option value="">— Select a product to review —</option>
+            {% for p in products %}
+            <option value="{{ p.id }}"
+              {% if request.args.get('product_id') == p.id|string %}selected{% endif %}>
+              {{ p.name }} ({{ p.category.name }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Reviewer Name -->
+        <div class="form-group">
+          <label class="form-label" for="reviewer_name">Your Name</label>
+          <input type="text" id="reviewer_name" name="reviewer_name"
+                 class="form-control" value="{{ current_user.full_name }}" placeholder="Customer Name">
+        </div>
+
+        <!-- Star Rating -->
+        <div class="form-group">
+          <label class="form-label">Star Rating</label>
+          <div style="display:flex; gap:8px; font-size:1.5rem; color:#D1D5DB; cursor:pointer;" id="starRatingContainer">
+            {% for i in [1, 2, 3, 4, 5] %}
+            <input type="radio" id="star{{ i }}" name="rating" value="{{ i }}" style="display:none;">
+            <label for="star{{ i }}" class="star-label" data-value="{{ i }}" style="cursor:pointer; transition:transform 0.15s ease;">★</label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Review Text -->
+        <div class="form-group">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <label class="form-label" for="review_text" style="margin-bottom:0;">
+              Your Review Text <span style="color:var(--crimson);">*</span>
+            </label>
+            <span id="charCount" class="text-xs text-muted">0 / 1000</span>
+          </div>
+          <textarea id="review_text" name="review_text" class="form-control"
+                    placeholder="Describe your hands-on experience, fit, durability, battery life, or overall impression…"
+                    rows="5" maxlength="1000" required oninput="updateCount(this)"></textarea>
+        </div>
+
+        <!-- Real-time NLP Live Prediction Pill -->
+        <div id="livePreview" style="display:none; margin-bottom:20px; padding:14px 18px; background:rgba(0,0,0,0.025); border-radius:var(--radius-lg); border:1px solid var(--apple-hairline);">
+          <div style="font-size:0.75rem; color:var(--apple-text-tertiary); margin-bottom:6px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">
+            <i class="fa-solid fa-brain" style="color:var(--crimson);"></i> Real-Time NLP Prediction
+          </div>
+          <div id="predictionResult">Evaluating text…</div>
+        </div>
+
+        <div style="display:flex; gap:12px; margin-top:28px; padding-top:20px; border-top:1px solid var(--apple-hairline);">
+          <button type="submit" class="btn btn-primary btn-lg" style="flex:1; font-weight:700;" id="submitBtn">
+            <i class="fa-solid fa-paper-plane"></i> Submit &amp; Run Sentiment Analysis
+          </button>
+          <a href="{{ url_for('user.home') }}" class="btn btn-ghost btn-lg" style="border:1px solid var(--apple-hairline);">
+            Cancel
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Star rating interactive hover & selection
+  const starContainer = document.getElementById('starRatingContainer');
+  if (starContainer) {
+    const stars = starContainer.querySelectorAll('.star-label');
+    stars.forEach(star => {
+      star.addEventListener('click', function() {
+        const val = parseInt(this.getAttribute('data-value'), 10);
+        stars.forEach(s => {
+          const sVal = parseInt(s.getAttribute('data-value'), 10);
+          if (sVal <= val) {
+            s.style.color = '#F59E0B';
+            s.style.transform = 'scale(1.15)';
+            setTimeout(() => s.style.transform = 'scale(1)', 150);
+          } else {
+            s.style.color = '#D1D5DB';
+          }
+        });
+      });
+    });
+  }
+
+  function updateCount(el) {
+    document.getElementById('charCount').textContent = `${el.value.length} / 1000`;
+    debouncedPredict(el.value);
+  }
+
+  let predTimer;
+  function debouncedPredict(text) {
+    clearTimeout(predTimer);
+    if (text.trim().length < 15) {
+      document.getElementById('livePreview').style.display = 'none';
+      return;
+    }
+    predTimer = setTimeout(() => predictLive(text), 500);
+  }
+
+  async function predictLive(text) {
+    const preview = document.getElementById('livePreview');
+    const result  = document.getElementById('predictionResult');
+    preview.style.display = 'block';
+    result.innerHTML = '<span class="text-xs text-muted"><i class="fa-solid fa-circle-notch fa-spin"></i> Analyzing polarity…</span>';
+
+    try {
+      const resp = await fetch('{{ url_for("api.predict") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      });
+      const data = await resp.json();
+      const colors = { positive: 'var(--success)', negative: 'var(--crimson)', neutral: 'var(--neutral-color)' };
+      const icons  = { positive: '😊 Positive', negative: '😞 Negative', neutral: '😐 Neutral' };
+      result.innerHTML = `
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <span class="badge" style="background:${data.label === 'positive' ? 'var(--success-bg)' : data.label === 'negative' ? 'var(--danger-bg)' : 'var(--neutral-bg)'}; color:${colors[data.label]}; font-size:0.85rem; padding:4px 12px; font-weight:700;">
+            ${icons[data.label]}
+          </span>
+          <span style="font-size:0.82rem; color:var(--apple-text-secondary); font-weight:600;">Confidence: ${data.confidence.toFixed(1)}%</span>
+          <div style="display:flex; gap:10px; font-size:0.78rem; margin-left:auto;">
+            <span style="color:var(--success); font-weight:600;">Pos: ${data.positive_score.toFixed(1)}%</span>
+            <span style="color:var(--crimson); font-weight:600;">Neg: ${data.negative_score.toFixed(1)}%</span>
+            <span style="color:var(--neutral-color); font-weight:600;">Neu: ${data.neutral_score.toFixed(1)}%</span>
+          </div>
+        </div>`;
+    } catch (e) {
+      result.innerHTML = '<span class="text-xs text-muted">Preview unavailable</span>';
+    }
+  }
+
+  document.getElementById('reviewForm').addEventListener('submit', function() {
+    const btn = document.getElementById('submitBtn');
+    btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Submitting Review…';
+    btn.disabled = true;
+  });
+</script>
+{% endblock %}

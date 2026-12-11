@@ -1,0 +1,801 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics Dashboard{% endblock %}
+{% block page_title %}Analytics Dashboard{% endblock %}
+{% block breadcrumb %}SentimentIQ › Manager Workspace{% endblock %}
+
+{% block content %}
+
+<!-- ── Critical Negative Alert Banner (Apple Tinted Surface) ────────────────── -->
+{% if alert and selected_product %}
+<div class="card mb-6" style="background:var(--danger-bg); border:1px solid rgba(225,29,72,0.25); box-shadow:var(--shadow-sm);">
+  <div class="card-body" style="padding:16px 22px; display:flex; align-items:center; gap:16px;">
+    <div style="width:42px; height:42px; border-radius:var(--radius); background:var(--crimson); color:#fff; display:grid; place-items:center; font-size:1.2rem; flex-shrink:0; box-shadow:0 4px 12px var(--crimson-glow);">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+    </div>
+    <div style="flex:1;">
+      <div style="font-weight:700; font-size:0.98rem; color:var(--danger-text); margin-bottom:2px;">
+        Critical Alert &bull; Negative Sentiment Spike Detected
+      </div>
+      <div style="font-size:0.85rem; color:var(--apple-text);">
+        <strong>{{ selected_product.name }}</strong> has reached
+        <strong style="color:var(--crimson);">{{ summary.neg_pct }}%</strong> negative reviews, exceeding the 35% enterprise quality threshold.
+      </div>
+    </div>
+    <button onclick="this.closest('.card').remove()" style="background:none; border:none; cursor:pointer; color:var(--danger-text); font-size:1.1rem; padding:6px; opacity:0.8;">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Fresh Live Scrape Results Banner ─────────────────────────────────────── -->
+{% if last_scrape %}
+<div class="card mb-6" style="border:1.5px solid var(--crimson); background:var(--apple-surface); box-shadow:var(--shadow-md);">
+  <div class="card-header" style="background:var(--crimson-pale); border-bottom:1px solid rgba(225,29,72,0.15);">
+    <span class="card-title" style="color:var(--crimson); font-weight:700;">
+      <i class="fa-solid fa-bolt-lightning"></i> Live E-Commerce Ingestion Results
+    </span>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+      {% if last_scrape.source_type == 'LIVE_SCRAPED' %}
+      <span class="badge badge-positive" style="font-size:0.78rem; padding:5px 12px;">
+        <i class="fa-solid fa-circle-check"></i> Verified Live Scraped Reviews
+      </span>
+      {% elif last_scrape.source_type == 'SAMPLE_DATA' %}
+      <span class="badge badge-neutral" style="font-size:0.78rem; padding:5px 12px; background:rgba(245,158,11,0.16); color:#b45309; border:1px solid rgba(245,158,11,0.3);">
+        <i class="fa-solid fa-flask"></i> Category-Smart Demo Data ({{ last_scrape.extraction_status or 'BLOCKED' }})
+      </span>
+      {% else %}
+      <span class="badge badge-negative" style="font-size:0.78rem; padding:5px 12px;">
+        <i class="fa-solid fa-triangle-exclamation"></i> {{ last_scrape.extraction_status or 'NO_REVIEWS_FOUND' }}
+      </span>
+      {% endif %}
+      <span class="badge badge-positive" style="font-size:0.8rem; padding:5px 12px;">
+        <i class="fa-solid fa-check"></i> {{ last_scrape.total_fetched }} Reviews Ingested
+      </span>
+    </div>
+  </div>
+  <div class="card-body">
+    <div style="margin-bottom:16px;">
+      <h3 style="margin-bottom:4px; font-size:1.2rem; color:var(--apple-text);">
+        <i class="fa-solid fa-box" style="color:var(--crimson); margin-right:6px;"></i> {{ last_scrape.product_name }}
+      </h3>
+      {% if last_scrape.total_ratings_display %}
+      <div class="text-sm" style="margin:6px 0; font-weight:600; color:var(--apple-text);">
+        <i class="fa-solid fa-star" style="color:#f59e0b; margin-right:5px;"></i>
+        Total Marketplace Ratings: {{ last_scrape.total_ratings_display }} (Sampled Top Reviews Analyzed)
+      </div>
+      {% endif %}
+      {% if last_scrape.source_type == 'SAMPLE_DATA' and last_scrape.error_message %}
+      <div class="text-xs" style="margin:6px 0; padding:8px 12px; border-radius:8px; background:rgba(245,158,11,0.1); color:#92400e;">
+        <i class="fa-solid fa-circle-info"></i> {{ last_scrape.error_message }} Showing category-smart demo reviews so you can test the pipeline safely.
+      </div>
+      {% elif last_scrape.error_message %}
+      <div class="text-xs" style="margin:6px 0; padding:8px 12px; border-radius:8px; background:var(--danger-bg); color:var(--danger-text);">
+        <i class="fa-solid fa-circle-exclamation"></i> {{ last_scrape.error_message }}
+      </div>
+      {% endif %}
+      <div class="text-xs text-muted truncate" style="max-width:750px;">
+        <i class="fa-solid fa-link"></i> {{ last_scrape.url }}
+      </div>
+    </div>
+    
+    <!-- Instant Metrics Breakdown Row -->
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap:12px; margin-bottom:16px;">
+      <div style="background:rgba(0,0,0,0.025); border:1px solid var(--apple-hairline); border-radius:var(--radius); padding:12px; text-align:center;">
+        <div class="stat-value" style="font-size:1.45rem;">{{ last_scrape.total_fetched }}</div>
+        <div class="stat-label">Total Fetched</div>
+      </div>
+      <div style="background:var(--success-bg); border:1px solid rgba(16,185,129,0.15); border-radius:var(--radius); padding:12px; text-align:center;">
+        <div class="stat-value" style="font-size:1.45rem; color:var(--success);">{{ last_scrape.pos_pct }}%</div>
+        <div class="stat-label" style="color:var(--success-text);">Positive</div>
+      </div>
+      <div style="background:var(--danger-bg); border:1px solid rgba(225,29,72,0.15); border-radius:var(--radius); padding:12px; text-align:center;">
+        <div class="stat-value" style="font-size:1.45rem; color:var(--danger);">{{ last_scrape.neg_pct }}%</div>
+        <div class="stat-label" style="color:var(--danger-text);">Negative</div>
+      </div>
+      <div style="background:var(--neutral-bg); border:1px solid rgba(99,102,241,0.15); border-radius:var(--radius); padding:12px; text-align:center;">
+        <div class="stat-value" style="font-size:1.45rem; color:var(--neutral-color);">{{ last_scrape.neu_pct }}%</div>
+        <div class="stat-label" style="color:var(--neutral-color);">Neutral</div>
+      </div>
+    </div>
+
+    <!-- Key Reasons / Problem Aspects Detected -->
+    {% if last_scrape.problems %}
+    <div style="background:rgba(0,0,0,0.02); border:1px solid var(--apple-hairline); border-radius:var(--radius); padding:14px 18px;">
+      <div style="font-size:0.82rem; font-weight:700; color:var(--apple-text); margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+        <i class="fa-solid fa-magnifying-glass-chart" style="color:var(--crimson);"></i>
+        Key Problem Reasons &amp; Aspects Diagnosed:
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        {% for prob in last_scrape.problems %}
+        <span class="badge" style="background:var(--danger-bg); color:var(--danger-text); font-size:0.82rem; padding:6px 12px; border-radius:var(--radius-full); font-weight:600; display:inline-flex; align-items:center; gap:6px;">
+          <strong>{{ prob.aspect }}</strong> ({{ prob.count }} mentions)
+          {% if prob.keywords %}
+          <span style="opacity:0.85; font-size:0.75rem; font-weight:normal;">• {{ prob.keywords[:2]|join(', ') }}</span>
+          {% endif %}
+        </span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Hero Live E-commerce Review Scraper Card ─────────────────────────────── -->
+<div class="card mb-6 ecommerce-link-card" style="box-shadow:var(--shadow-md); border-radius:var(--radius-2xl);">
+  <div class="card-header" style="padding:22px 28px;">
+    <div>
+      <span class="card-title" style="font-size:1.15rem;">
+        <i class="fa-solid fa-bolt" style="color:var(--crimson);"></i> Live E-Commerce Review Scraper &amp; Auto-Analyzer
+      </span>
+      <div class="text-xs text-muted" style="margin-top:3px;">
+        Paste any live product URL from Amazon, Flipkart, or Shopsy to extract reviews, compute NLP scores, and detect aspect issues automatically.
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span class="badge badge-admin"><i class="fa-solid fa-shield-halved"></i> Anti-Bot Guard</span>
+    </div>
+  </div>
+
+  <div class="card-body" style="padding:26px 28px;">
+    <form method="POST" action="{{ url_for('dashboard.scrape_live_link') }}" id="liveScraperForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div style="display:grid; grid-template-columns: 2.5fr 1.3fr auto; gap:16px; align-items:end;" class="link-fetch-container">
+        <div>
+          <label class="form-label" for="liveUrlInput">
+            Product E-Commerce URL <span style="color:var(--crimson);">*</span>
+          </label>
+          <div style="position:relative;">
+            <i class="fa-solid fa-link" style="position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--apple-text-tertiary); font-size:0.9rem;"></i>
+            <input type="url" name="live_url" id="liveUrlInput" class="form-control" style="padding-left:40px;"
+                   placeholder="https://www.amazon.in/dp/... or https://www.flipkart.com/.../p/..." required>
+          </div>
+        </div>
+
+        <div>
+          <label class="form-label" for="targetProductSelect">
+            Target Product
+          </label>
+          <select name="product_id" id="targetProductSelect" class="form-select">
+            <option value="auto">⚡ Auto-detect &amp; Create from Link</option>
+            {% for p in products %}
+            <option value="{{ p.id }}" {% if selected_product and selected_product.id == p.id %}selected{% endif %}>
+              {{ p.name }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <button type="submit" class="btn btn-primary" id="btnScrapeReviews" style="padding:12px 24px; font-weight:700;">
+            <i class="fa-solid fa-magnifying-glass-chart"></i> Fetch &amp; Analyse
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Test Links (Segmented Apple Style) -->
+      <div style="margin-top:16px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <span class="text-xs text-muted" style="font-weight:600;"><i class="fa-solid fa-wand-magic-sparkles"></i> Quick Presets:</span>
+        <button type="button" class="btn btn-ghost btn-sm" style="font-size:0.75rem; padding:4px 12px; background:rgba(0,0,0,0.03); border:1px solid var(--apple-hairline);"
+                onclick="document.getElementById('liveUrlInput').value='https://www.shopsy.in/zedzero-deer-head-wall-mounted-key-holder/p/itm28f9f838481ab';">
+          🦌 Zedzero Key Holder (Home Decor)
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" style="font-size:0.75rem; padding:4px 12px; background:rgba(0,0,0,0.03); border:1px solid var(--apple-hairline);"
+                onclick="document.getElementById('liveUrlInput').value='https://www.amazon.in/Puma-Smashic-Sneaker-Black-37112801/dp/B07PVM1XYZ';">
+          👟 Puma Smashic (Footwear)
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" style="font-size:0.75rem; padding:4px 12px; background:rgba(0,0,0,0.03); border:1px solid var(--apple-hairline);"
+                onclick="document.getElementById('liveUrlInput').value='https://www.flipkart.com/asian-tarzan-11-white-casual-sneakers-shoes-men/p/itm28f9f838481ab';">
+          👟 Asian Sneakers (Footwear)
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" style="font-size:0.75rem; padding:4px 12px; background:rgba(0,0,0,0.03); border:1px solid var(--apple-hairline);"
+                onclick="document.getElementById('liveUrlInput').value='https://www.amazon.in/Sony-WH-1000XM5-Wireless-Noise-Canceling-Headphones/dp/B09XS7JWHH';">
+          🎧 Sony XM5 (Electronics)
+        </button>
+      </div>
+
+      <!-- Multi-step Ingestion Progress Indicator (hidden by default) -->
+      <div id="scrapeProgressBox" style="display:none; margin-top:20px; padding:18px 22px; background:rgba(225,29,72,0.04); border:1px solid rgba(225,29,72,0.15); border-radius:var(--radius-lg);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <div id="scrapeStepText" style="font-size:0.88rem; font-weight:700; color:var(--crimson);">
+            <i class="fa-solid fa-circle-notch fa-spin"></i> Step 1/4: Connecting to store &amp; scraping reviews…
+          </div>
+          <span class="badge badge-admin" id="scrapeTimer">0s elapsed</span>
+        </div>
+        <div style="height:6px; background:rgba(0,0,0,0.06); border-radius:var(--radius-full); overflow:hidden;">
+          <div id="scrapeProgressBar" style="height:100%; width:25%; background:linear-gradient(90deg, var(--crimson) 0%, #FB7185 100%); border-radius:var(--radius-full); transition:width 0.6s var(--ease-apple);"></div>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Global KPI Stat Cards ────────────────────────────────────────────────── -->
+<div class="stat-grid mb-6">
+  <div class="stat-card crimson">
+    <div class="stat-icon crimson"><i class="fa-solid fa-comments"></i></div>
+    <div>
+      <div class="stat-value counter-value" data-target="{{ global_stats.total_reviews }}">{{ global_stats.total_reviews }}</div>
+      <div class="stat-label">Total Reviews</div>
+    </div>
+  </div>
+  <div class="stat-card success">
+    <div class="stat-icon success"><i class="fa-solid fa-face-smile"></i></div>
+    <div>
+      <div class="stat-value counter-value" data-target="{{ global_stats.positive }}">{{ global_stats.positive }}</div>
+      <div class="stat-label">Positive Feedback</div>
+    </div>
+  </div>
+  <div class="stat-card danger">
+    <div class="stat-icon danger"><i class="fa-solid fa-face-frown"></i></div>
+    <div>
+      <div class="stat-value counter-value" data-target="{{ global_stats.negative }}">{{ global_stats.negative }}</div>
+      <div class="stat-label">Negative Feedback</div>
+    </div>
+  </div>
+  <div class="stat-card neutral">
+    <div class="stat-icon neutral"><i class="fa-solid fa-face-meh"></i></div>
+    <div>
+      <div class="stat-value counter-value" data-target="{{ global_stats.neutral }}">{{ global_stats.neutral }}</div>
+      <div class="stat-label">Neutral Sentiment</div>
+    </div>
+  </div>
+  <div class="stat-card info">
+    <div class="stat-icon info"><i class="fa-solid fa-boxes-stacked"></i></div>
+    <div>
+      <div class="stat-value counter-value" data-target="{{ global_stats.total_products }}">{{ global_stats.total_products }}</div>
+      <div class="stat-label">Total Products</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Product Selector Card ────────────────────────────────────────────────── -->
+<div class="card mb-6">
+  <div class="card-header">
+    <span class="card-title"><i class="fa-solid fa-filter"></i> Select Product for Deep Telemetry</span>
+  </div>
+  <div class="card-body">
+    <form method="GET" action="{{ url_for('dashboard.index') }}" class="product-selector-form" style="display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
+      <div style="flex:1; min-width:240px;">
+        <select name="product_id" id="productSelect" class="form-select" onchange="this.form.submit()">
+          <option value="">— Choose a product to analyze —</option>
+          {% for p in products %}
+          <option value="{{ p.id }}" {% if selected_product and selected_product.id == p.id %}selected{% endif %}>
+            {{ p.name }} ({{ p.category.name }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <button type="submit" class="btn btn-primary">
+          <i class="fa-solid fa-chart-simple"></i> Analyze
+        </button>
+        {% if selected_product %}
+        <a href="{{ url_for('dashboard.compare') }}?p1={{ selected_product.id }}" class="btn btn-outline">
+          <i class="fa-solid fa-code-compare"></i> Compare
+        </a>
+        <a href="{{ url_for('dashboard.generate_report', product_id=selected_product.id, report_type='pdf') }}" class="btn btn-outline">
+          <i class="fa-solid fa-file-pdf"></i> PDF Export
+        </a>
+        <a href="{{ url_for('dashboard.generate_report', product_id=selected_product.id, report_type='csv') }}" class="btn btn-ghost">
+          <i class="fa-solid fa-file-csv"></i> CSV
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if selected_product %}
+
+<!-- ── Product Summary Header ────────────────────────────────────────────────── -->
+<div class="card mb-6 product-summary-card">
+  <div class="card-body">
+    <div style="display:flex; align-items:center; gap:20px; flex-wrap:wrap;">
+      {% if selected_product.image_url %}
+      <img src="{{ selected_product.get_image_url() }}" alt="{{ selected_product.name }}"
+           style="width:80px; height:80px; border-radius:var(--radius-lg); object-fit:cover; flex-shrink:0; box-shadow:var(--shadow-sm); border:1px solid var(--apple-hairline);">
+      {% else %}
+      <div style="width:80px; height:80px; background:var(--crimson-pale); border-radius:var(--radius-lg); display:grid; place-items:center; font-size:2.2rem; flex-shrink:0;">
+        📦
+      </div>
+      {% endif %}
+      <div style="flex:1; min-width:260px;">
+        <h2 style="margin-bottom:6px; font-size:1.6rem;">{{ selected_product.name }}</h2>
+        <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center;">
+          <span class="badge badge-admin">{{ selected_product.category.name }}</span>
+          {% if selected_product.brand %}<span class="text-sm text-muted"><strong>Brand:</strong> {{ selected_product.brand }}</span>{% endif %}
+          <span class="text-sm text-muted"><i class="fa-solid fa-star" style="color:#F59E0B;"></i> <strong>{{ summary.avg_rating }}</strong>/5.0</span>
+          <span class="text-sm text-muted"><strong>{{ summary.total }}</strong> customer reviews</span>
+          {% if selected_product.product_url %}
+          <a href="{{ selected_product.product_url }}" target="_blank" rel="noopener noreferrer"
+             style="font-size:0.85rem; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> Store Page
+          </a>
+          {% endif %}
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <form method="POST" action="{{ url_for('dashboard.sync_reviews', pid=selected_product.id) }}" style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-primary btn-sm" title="Re-sync live reviews">
+            <i class="fa-solid fa-arrows-rotate"></i> Re-Sync Reviews
+          </button>
+        </form>
+        <a href="{{ url_for('dashboard.compare') }}?p1={{ selected_product.id }}" class="btn btn-outline btn-sm">
+          <i class="fa-solid fa-code-compare"></i> Compare Head-to-Head
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Modern Charts Row (Speedometer Gauge & Rounded Horizontal Bar) ───────── -->
+<div class="grid-2 mb-6">
+
+  <!-- Card 1: Net Sentiment Health Score (Speedometer Semi-Circle Gauge) -->
+  <div class="card chart-card-gauge">
+    <div class="card-header">
+      <span class="card-title"><i class="fa-solid fa-gauge-high" style="color:var(--crimson);"></i> Net Sentiment Health Score</span>
+      <span class="badge badge-admin">{{ summary.total }} total reviews</span>
+    </div>
+    <div class="card-body">
+      {% if summary.total > 0 %}
+      <div class="gauge-wrapper" style="position:relative; width:100%; height:230px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+        <canvas id="gaugeChart" style="max-height:220px; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.06));"></canvas>
+        <div class="gauge-center-text" style="position:absolute; bottom:28px; text-align:center; left:50%; transform:translateX(-50%); pointer-events:none;">
+          <div class="gauge-value" style="font-size:2.4rem; font-weight:800; line-height:1; color:var(--apple-text); letter-spacing:-0.03em;">
+            {{ summary.health_score }}%
+          </div>
+          <div class="gauge-status-pill" style="margin-top:6px;">
+            {% if summary.health_score >= 70 %}
+              <span class="badge" style="background:var(--success-bg); color:var(--success-text); font-weight:700; padding:4px 14px; border-radius:var(--radius-full); font-size:0.78rem; text-transform:uppercase; letter-spacing:0.04em; border:1px solid rgba(16,185,129,0.2);">
+                <i class="fa-solid fa-circle-check"></i> Excellent Health
+              </span>
+            {% elif summary.health_score >= 50 %}
+              <span class="badge" style="background:var(--info-bg); color:var(--info-text); font-weight:700; padding:4px 14px; border-radius:var(--radius-full); font-size:0.78rem; text-transform:uppercase; letter-spacing:0.04em; border:1px solid rgba(2,132,199,0.2);">
+                <i class="fa-solid fa-circle-info"></i> Stable / Healthy
+              </span>
+            {% elif summary.health_score >= 35 %}
+              <span class="badge" style="background:var(--warning-bg); color:var(--warning-text); font-weight:700; padding:4px 14px; border-radius:var(--radius-full); font-size:0.78rem; text-transform:uppercase; letter-spacing:0.04em; border:1px solid rgba(245,158,11,0.2);">
+                <i class="fa-solid fa-triangle-exclamation"></i> Moderate Risk
+              </span>
+            {% else %}
+              <span class="badge" style="background:var(--danger-bg); color:var(--danger-text); font-weight:700; padding:4px 14px; border-radius:var(--radius-full); font-size:0.78rem; text-transform:uppercase; letter-spacing:0.04em; border:1px solid rgba(225,29,72,0.2);">
+                <i class="fa-solid fa-fire"></i> Critical Attention
+              </span>
+            {% endif %}
+          </div>
+        </div>
+        <div style="position:absolute; bottom:12px; width:88%; display:flex; justify-content:space-between; font-size:0.75rem; font-weight:700; color:var(--apple-text-tertiary); pointer-events:none;">
+          <span><i class="fa-solid fa-circle-down text-danger"></i> 0% (Critical)</span>
+          <span>100% (Prime) <i class="fa-solid fa-circle-up text-success"></i></span>
+        </div>
+      </div>
+
+      <!-- Metric Pills Row -->
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-top:18px;">
+        <div style="text-align:center; padding:12px 8px; background:var(--success-bg); border-radius:var(--radius); border:1px solid rgba(16,185,129,0.15);">
+          <div class="stat-value" style="font-size:1.35rem; color:var(--success);">{{ summary.pos_pct }}%</div>
+          <div style="font-size:0.75rem; color:var(--success-text); font-weight:600;"><i class="fa-solid fa-arrow-trend-up"></i> Positive</div>
+        </div>
+        <div style="text-align:center; padding:12px 8px; background:var(--danger-bg); border-radius:var(--radius); border:1px solid rgba(225,29,72,0.15);">
+          <div class="stat-value" style="font-size:1.35rem; color:var(--danger);">{{ summary.neg_pct }}%</div>
+          <div style="font-size:0.75rem; color:var(--danger-text); font-weight:600;"><i class="fa-solid fa-arrow-trend-down"></i> Negative</div>
+        </div>
+        <div style="text-align:center; padding:12px 8px; background:var(--neutral-bg); border-radius:var(--radius); border:1px solid rgba(99,102,241,0.15);">
+          <div class="stat-value" style="font-size:1.35rem; color:var(--neutral-color);">{{ summary.neu_pct }}%</div>
+          <div style="font-size:0.75rem; color:var(--neutral-color); font-weight:600;"><i class="fa-solid fa-minus"></i> Neutral</div>
+        </div>
+      </div>
+      {% else %}
+      <div style="text-align:center; padding:48px 20px; color:var(--apple-text-tertiary);">
+        <i class="fa-solid fa-gauge-high" style="font-size:2.8rem; margin-bottom:12px; opacity:0.3;"></i>
+        <p>No customer reviews available yet for health scoring.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Card 2: Modern Horizontal Rounded Bar Chart -->
+  <div class="card chart-card-bars">
+    <div class="card-header">
+      <span class="card-title"><i class="fa-solid fa-chart-column" style="color:var(--crimson);"></i> Sentiment Volume &amp; Distribution</span>
+      <span class="badge" style="background:rgba(0,0,0,0.04); border:1px solid var(--apple-hairline); color:var(--apple-text-secondary); font-weight:700;">
+        ★ {{ summary.avg_rating }} / 5.0 Rating
+      </span>
+    </div>
+    <div class="card-body">
+      {% if summary.total > 0 %}
+      <div class="chart-container" style="height:210px; position:relative;">
+        <canvas id="barChart" style="filter:drop-shadow(0 4px 8px rgba(0,0,0,0.03));"></canvas>
+      </div>
+      <div style="display:flex; justify-content:space-around; align-items:center; margin-top:20px; padding:12px 16px; background:rgba(0,0,0,0.025); border-radius:var(--radius); border:1px solid var(--apple-hairline); flex-wrap:wrap; gap:10px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="width:10px; height:10px; border-radius:50%; background:#10B981; display:inline-block; box-shadow:0 0 6px rgba(16,185,129,0.5);"></span>
+          <span style="font-size:0.82rem; font-weight:600; color:var(--apple-text-secondary);">Positive:</span>
+          <span class="badge badge-positive">{{ summary.positive }} ({{ summary.pos_pct }}%)</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="width:10px; height:10px; border-radius:50%; background:#6366F1; display:inline-block; box-shadow:0 0 6px rgba(99,102,241,0.5);"></span>
+          <span style="font-size:0.82rem; font-weight:600; color:var(--apple-text-secondary);">Neutral:</span>
+          <span class="badge badge-neutral">{{ summary.neutral }} ({{ summary.neu_pct }}%)</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="width:10px; height:10px; border-radius:50%; background:#E11D48; display:inline-block; box-shadow:0 0 6px rgba(225,29,72,0.5);"></span>
+          <span style="font-size:0.82rem; font-weight:600; color:var(--apple-text-secondary);">Negative:</span>
+          <span class="badge badge-negative">{{ summary.negative }} ({{ summary.neg_pct }}%)</span>
+        </div>
+      </div>
+      {% else %}
+      <div style="text-align:center; padding:48px 20px; color:var(--apple-text-tertiary);">
+        <i class="fa-solid fa-chart-column" style="font-size:2.8rem; margin-bottom:12px; opacity:0.3;"></i>
+        <p>No volume distribution telemetry available.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Aspect Problem Detector (Category-Aware Defect Diagnostics) ──────────── -->
+{% if problems %}
+<div class="card mb-6">
+  <div class="card-header">
+    <span class="card-title"><i class="fa-solid fa-magnifying-glass-chart"></i> Aspect-Based Problem Diagnostics</span>
+    <span class="badge" style="background:var(--danger-bg); color:var(--danger-text); font-weight:700;">
+      {{ summary.negative }} negative reviews analyzed
+    </span>
+  </div>
+  <div class="card-body">
+    <p style="margin-bottom:18px; color:var(--apple-text-secondary); font-size:0.88rem;">
+      NLP keyword mining filtered specifically for <strong>{{ selected_product.category.name }}</strong> to pinpoint recurring product defect vectors.
+    </p>
+    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:18px;">
+      {% for p in problems %}
+      <div class="card" style="padding:18px 20px; border-left:4px solid {% if p.severity=='critical' %}var(--crimson){% elif p.severity=='high' %}#EA580C{% elif p.severity=='medium' %}#F59E0B{% else %}#0284C7{% endif %}; background:var(--apple-surface);">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+          <div style="font-weight:700; font-size:1.02rem; color:var(--apple-text);">{{ p.aspect }}</div>
+          <span class="badge" style="background:{% if p.severity=='critical' %}var(--danger-bg); color:var(--danger-text){% elif p.severity=='high' %}rgba(234,88,12,0.12); color:#C2410C{% elif p.severity=='medium' %}var(--warning-bg); color:var(--warning-text){% else %}var(--info-bg); color:var(--info-text){% endif %}; font-size:0.72rem; text-transform:uppercase; font-weight:700;">
+            {{ p.severity }}
+          </span>
+        </div>
+        <div style="font-size:0.85rem; color:var(--apple-text-secondary); margin-bottom:10px;">
+          <i class="fa-solid fa-comment-dots" style="color:var(--apple-text-tertiary); margin-right:4px;"></i> <strong>{{ p.count }}</strong> customer complaints
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          {% for kw in p.keywords %}
+          <span class="badge" style="background:rgba(0,0,0,0.035); border:1px solid var(--apple-hairline); font-size:0.74rem; color:var(--apple-text-secondary);">
+            {{ kw }}
+          </span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Recent Reviews Table ──────────────────────────────────────────────────── -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title"><i class="fa-solid fa-list-check"></i> Recent Customer Reviews</span>
+    <span class="badge badge-admin">{{ reviews|length }} reviews loaded</span>
+  </div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Reviewer</th>
+            <th>Feedback Text</th>
+            <th>Sentiment</th>
+            <th>Confidence</th>
+            <th>Rating</th>
+            <th>Date</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rev in reviews %}
+          <tr>
+            <td class="text-muted" style="font-size:0.8rem;">#{{ rev.id }}</td>
+            <td>
+              <div style="font-weight:600; font-size:0.88rem; color:var(--apple-text);">{{ rev.reviewer_name or 'Verified Customer' }}</div>
+              {% if rev.source == 'live_link' %}
+              <span class="badge" style="background:rgba(225,29,72,0.08); color:var(--crimson); font-size:0.68rem; padding:2px 8px; margin-top:3px;">
+                <i class="fa-solid fa-bolt"></i> Live E-Commerce
+              </span>
+              {% else %}
+              <div class="text-xs text-muted" style="margin-top:2px;">{{ rev.source }}</div>
+              {% endif %}
+            </td>
+            <td style="max-width:320px;">
+              <div class="truncate" title="{{ rev.raw_text }}" style="font-size:0.88rem; color:var(--apple-text-secondary);">
+                {{ rev.raw_text[:95] }}{% if rev.raw_text|length > 95 %}…{% endif %}
+              </div>
+            </td>
+            <td>
+              <span class="badge {{ rev.sentiment_badge_class() }}">
+                {% if rev.sentiment_label == 'positive' %}<i class="fa-solid fa-arrow-up"></i>
+                {% elif rev.sentiment_label == 'negative' %}<i class="fa-solid fa-arrow-down"></i>
+                {% else %}<i class="fa-solid fa-minus"></i>{% endif %}
+                {{ rev.sentiment_label | capitalize if rev.sentiment_label else 'N/A' }}
+              </span>
+            </td>
+            <td>
+              <div style="font-weight:700; font-size:0.88rem; margin-bottom:4px;">{{ '%.1f'|format(rev.confidence or 0) }}%</div>
+              <div style="width:80px; height:4px; background:rgba(0,0,0,0.06); border-radius:var(--radius-full); overflow:hidden;">
+                <div style="width:{{ rev.confidence or 0 }}%; height:100%; border-radius:var(--radius-full); background:{% if rev.sentiment_label == 'positive' %}var(--success){% elif rev.sentiment_label == 'negative' %}var(--crimson){% else %}var(--neutral-color){% endif %};"></div>
+              </div>
+            </td>
+            <td>
+              {% if rev.rating %}
+              <div style="color:#F59E0B; font-size:0.88rem; letter-spacing:1px;">
+                {% for i in range(rev.rating) %}★{% endfor %}{% for i in range(5 - rev.rating) %}☆{% endfor %}
+              </div>
+              {% else %}
+              <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td class="text-muted" style="font-size:0.82rem;">{{ rev.created_at.strftime('%d %b %Y') }}</td>
+            <td>
+              {% if rev.is_flagged %}
+              <span class="badge badge-negative"><i class="fa-solid fa-flag"></i> Flagged</span>
+              {% else %}
+              <span class="badge" style="background:rgba(0,0,0,0.03); color:var(--apple-text-tertiary); font-size:0.7rem;">Verified</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="8" style="text-align:center; padding:48px; color:var(--apple-text-tertiary);">
+              <i class="fa-solid fa-inbox" style="font-size:2.5rem; margin-bottom:12px; display:block; opacity:0.3;"></i>
+              No reviews recorded for this product yet.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% else %}
+
+<!-- ── Apple Clean Empty State ──────────────────────────────────────────────── -->
+<div class="card" style="text-align:center; padding:80px 32px; border-radius:var(--radius-2xl);">
+  <div style="width:72px; height:72px; border-radius:var(--radius-xl); background:rgba(225,29,72,0.08); color:var(--crimson); display:grid; place-items:center; font-size:2.2rem; margin:0 auto 20px;">
+    <i class="fa-solid fa-chart-pie"></i>
+  </div>
+  <h2 style="margin-bottom:8px; font-size:1.8rem;">Select a Product to Begin Analysis</h2>
+  <p style="color:var(--apple-text-secondary); max-width:460px; margin:0 auto 28px; line-height:1.6;">
+    Choose an item from the product selector above or paste any Amazon / Flipkart product link to view real-time NLP sentiment breakdown and defect telemetry.
+  </p>
+  <a href="{{ url_for('user.submit_review') }}" class="btn btn-primary btn-lg">
+    <i class="fa-solid fa-pen-to-square"></i> Submit or Scrape Review
+  </a>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // ── Multi-Step Scraper Animation Simulation ────────────────
+  const scraperForm = document.getElementById('liveScraperForm');
+  if (scraperForm) {
+    scraperForm.addEventListener('submit', function() {
+      const btn = document.getElementById('btnScrapeReviews');
+      const progressBox = document.getElementById('scrapeProgressBox');
+      const stepText = document.getElementById('scrapeStepText');
+      const progressBar = document.getElementById('scrapeProgressBar');
+      const timerEl = document.getElementById('scrapeTimer');
+
+      if (btn) {
+        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Processing…';
+        btn.disabled = true;
+      }
+      if (progressBox) {
+        progressBox.style.display = 'block';
+        let seconds = 0;
+        const timerInterval = setInterval(() => {
+          seconds++;
+          if (timerEl) timerEl.textContent = `${seconds}s elapsed`;
+        }, 1000);
+
+        setTimeout(() => {
+          if (stepText) stepText.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Step 2/4: Cleaning HTML DOM & extracting verified ratings…';
+          if (progressBar) progressBar.style.width = '50%';
+        }, 1500);
+
+        setTimeout(() => {
+          if (stepText) stepText.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Step 3/4: Executing TF-IDF + Aspect Classification…';
+          if (progressBar) progressBar.style.width = '75%';
+        }, 3200);
+
+        setTimeout(() => {
+          if (stepText) stepText.innerHTML = '<i class="fa-solid fa-check"></i> Step 4/4: Finalizing sentiment distribution…';
+          if (progressBar) progressBar.style.width = '98%';
+        }, 5000);
+      }
+    });
+  }
+
+  // ── KPI Number Count-Up Animation ──────────────────────────
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.counter-value').forEach(el => {
+      const target = parseInt(el.getAttribute('data-target'), 10) || 0;
+      if (target === 0) return;
+      let current = 0;
+      const duration = 1000;
+      const stepTime = Math.max(16, Math.floor(duration / target));
+      const increment = Math.ceil(target / (duration / stepTime));
+
+      const timer = setInterval(() => {
+        current += increment;
+        if (current >= target) {
+          el.textContent = target.toLocaleString();
+          clearInterval(timer);
+        } else {
+          el.textContent = current.toLocaleString();
+        }
+      }, stepTime);
+    });
+  });
+
+  {% if selected_product and summary.total > 0 %}
+  // ── 1. Speedometer Semi-Circle Gauge Meter (Health Score) ──
+  (function initGaugeChart() {
+    const gaugeCanvas = document.getElementById('gaugeChart');
+    if (!gaugeCanvas) return;
+    const ctx = gaugeCanvas.getContext('2d');
+
+    const healthScore = {{ summary.health_score|default(0) }};
+    const remaining = Math.max(0, 100 - healthScore);
+
+    // Apple-grade dynamic vibrant gradient arc
+    const gaugeGradient = ctx.createLinearGradient(0, 0, 260, 0);
+    gaugeGradient.addColorStop(0, '#E11D48');     // Refined Crimson (0%)
+    gaugeGradient.addColorStop(0.35, '#F59E0B');  // Amber (35%-50%)
+    gaugeGradient.addColorStop(0.7, '#10B981');   // Emerald Green (70%+)
+    gaugeGradient.addColorStop(1, '#059669');     // Deep Green (100%)
+
+    new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Net Sentiment Health', 'Negative / Neutral Gap'],
+        datasets: [{
+          data: [healthScore, remaining],
+          backgroundColor: [
+            gaugeGradient,
+            'rgba(140, 140, 145, 0.15)'
+          ],
+          borderWidth: 0,
+          borderRadius: [14, 0],
+          hoverOffset: 3
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        circumference: 180,
+        rotation: -90,
+        cutout: '76%',
+        animation: {
+          animateRotate: true,
+          animateScale: false,
+          duration: 1400,
+          easing: 'easeOutQuart'
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: 'rgba(28, 28, 30, 0.95)',
+            titleFont: { size: 12, weight: '700' },
+            bodyFont: { size: 12 },
+            padding: 10,
+            cornerRadius: 10,
+            callbacks: {
+              label: function(ctx) {
+                if (ctx.dataIndex === 0) {
+                  return ` Health Index: ${healthScore}%`;
+                }
+                return ` Improvement Gap: ${remaining.toFixed(1)}%`;
+              }
+            }
+          }
+        }
+      }
+    });
+  })();
+
+  // ── 2. Sleek Horizontal Rounded Bar Chart ──────────────────
+  (function initBarChart() {
+    const barCanvas = document.getElementById('barChart');
+    if (!barCanvas) return;
+    const ctx = barCanvas.getContext('2d');
+
+    const gradPos = ctx.createLinearGradient(0, 0, 380, 0);
+    gradPos.addColorStop(0, '#10B981');
+    gradPos.addColorStop(1, '#34D399');
+
+    const gradNeu = ctx.createLinearGradient(0, 0, 380, 0);
+    gradNeu.addColorStop(0, '#6366F1');
+    gradNeu.addColorStop(1, '#818CF8');
+
+    const gradNeg = ctx.createLinearGradient(0, 0, 380, 0);
+    gradNeg.addColorStop(0, '#E11D48');
+    gradNeg.addColorStop(1, '#FB7185');
+
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Positive', 'Neutral', 'Negative'],
+        datasets: [{
+          label: 'Customer Reviews',
+          data: [{{ summary.positive }}, {{ summary.neutral }}, {{ summary.negative }}],
+          backgroundColor: [gradPos, gradNeu, gradNeg],
+          borderRadius: 12,
+          borderSkipped: false,
+          barThickness: 26,
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: {
+          duration: 1200,
+          easing: 'easeOutQuart'
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: 'rgba(28, 28, 30, 0.95)',
+            titleFont: { size: 12, weight: '700' },
+            bodyFont: { size: 12 },
+            padding: 10,
+            cornerRadius: 10,
+            callbacks: {
+              label: function(ctx) {
+                const count = ctx.parsed.x;
+                const total = {{ summary.total }};
+                const pct = total > 0 ? ((count / total) * 100).toFixed(1) : 0;
+                return ` ${count} reviews (${pct}% of total)`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            beginAtZero: true,
+            ticks: {
+              precision: 0,
+              font: { weight: '600', size: 11 },
+              color: '#86868B'
+            },
+            grid: {
+              color: 'rgba(0, 0, 0, 0.04)',
+              drawBorder: false
+            }
+          },
+          y: {
+            ticks: {
+              font: { weight: '700', size: 12 },
+              color: '#1D1D1F'
+            },
+            grid: { display: false }
+          }
+        }
+      }
+    });
+  })();
+  {% endif %}
+</script>
+{% endblock %}

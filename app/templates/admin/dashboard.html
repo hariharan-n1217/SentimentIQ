@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+{% block breadcrumb %}SentimentIQ › Admin{% endblock %}
+
+{% block content %}
+
+<!-- Stat Cards -->
+<div class="stat-grid mb-6">
+  <div class="stat-card crimson">
+    <div class="stat-icon crimson"><i class="fa-solid fa-users"></i></div>
+    <div>
+      <div class="stat-value">{{ stats.total_users }}</div>
+      <div class="stat-label">Total Users</div>
+    </div>
+  </div>
+  <div class="stat-card info">
+    <div class="stat-icon info"><i class="fa-solid fa-box-open"></i></div>
+    <div>
+      <div class="stat-value">{{ stats.total_products }}</div>
+      <div class="stat-label">Products</div>
+    </div>
+  </div>
+  <div class="stat-card success">
+    <div class="stat-icon success"><i class="fa-solid fa-face-smile"></i></div>
+    <div>
+      <div class="stat-value">{{ stats.positive }}</div>
+      <div class="stat-label">Positive Reviews</div>
+    </div>
+  </div>
+  <div class="stat-card danger">
+    <div class="stat-icon danger"><i class="fa-solid fa-face-frown"></i></div>
+    <div>
+      <div class="stat-value">{{ stats.negative }}</div>
+      <div class="stat-label">Negative Reviews</div>
+    </div>
+  </div>
+  <div class="stat-card neutral">
+    <div class="stat-icon neutral"><i class="fa-solid fa-messages"></i></div>
+    <div>
+      <div class="stat-value">{{ stats.total_reviews }}</div>
+      <div class="stat-label">Total Reviews</div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="grid-3 mb-6">
+  <a href="{{ url_for('admin.add_product') }}" class="card" style="text-decoration:none;padding:22px;display:flex;align-items:center;gap:14px;transition:var(--transition);">
+    <div style="width:48px;height:48px;background:var(--crimson-pale);border-radius:var(--radius);display:grid;place-items:center;font-size:1.3rem;color:var(--crimson);">
+      <i class="fa-solid fa-plus"></i>
+    </div>
+    <div>
+      <div style="font-weight:700;">Add Product</div>
+      <div class="text-sm text-muted">Register new product</div>
+    </div>
+  </a>
+  <a href="{{ url_for('admin.users') }}" class="card" style="text-decoration:none;padding:22px;display:flex;align-items:center;gap:14px;transition:var(--transition);">
+    <div style="width:48px;height:48px;background:var(--info-bg);border-radius:var(--radius);display:grid;place-items:center;font-size:1.3rem;color:var(--info);">
+      <i class="fa-solid fa-users-gear"></i>
+    </div>
+    <div>
+      <div style="font-weight:700;">Manage Users</div>
+      <div class="text-sm text-muted">View & control accounts</div>
+    </div>
+  </a>
+  <a href="{{ url_for('dashboard.index') }}" class="card" style="text-decoration:none;padding:22px;display:flex;align-items:center;gap:14px;transition:var(--transition);">
+    <div style="width:48px;height:48px;background:var(--success-bg);border-radius:var(--radius);display:grid;place-items:center;font-size:1.3rem;color:var(--success);">
+      <i class="fa-solid fa-chart-pie"></i>
+    </div>
+    <div>
+      <div style="font-weight:700;">Analytics</div>
+      <div class="text-sm text-muted">Sentiment dashboard</div>
+    </div>
+  </a>
+</div>
+
+<!-- Recent Reviews & New Users -->
+<div class="grid-2">
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fa-solid fa-clock-rotate-left"></i> Recent Reviews</span>
+      <a href="{{ url_for('admin.reviews') }}" class="btn btn-ghost btn-sm">View All</a>
+    </div>
+    <div class="card-body" style="padding:0;">
+      <div class="table-wrapper">
+      <table class="data-table">
+        <thead><tr><th>Review</th><th>Sentiment</th><th>Date</th></tr></thead>
+        <tbody>
+          {% for rev in recent_reviews %}
+          <tr>
+            <td style="max-width:200px;">
+              <div class="truncate" title="{{ rev.raw_text }}">{{ rev.raw_text[:55] }}…</div>
+              <div class="text-xs text-muted">{{ rev.product.name }}</div>
+            </td>
+            <td><span class="badge {{ rev.sentiment_badge_class() }}">{{ rev.sentiment_label | capitalize if rev.sentiment_label else '—' }}</span></td>
+            <td class="muted">{{ rev.created_at.strftime('%d %b') }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" style="text-align:center;padding:30px;color:var(--text-muted);">No reviews yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fa-solid fa-user-plus"></i> Recent Users</span>
+      <a href="{{ url_for('admin.users') }}" class="btn btn-ghost btn-sm">View All</a>
+    </div>
+    <div class="card-body" style="padding:0;">
+      <div class="table-wrapper">
+      <table class="data-table">
+        <thead><tr><th>User</th><th>Role</th><th>Joined</th></tr></thead>
+        <tbody>
+          {% for u in recent_users %}
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <img src="{{ u.get_avatar_url() }}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">
+                <div>
+                  <div style="font-weight:600;font-size:.85rem;">{{ u.full_name }}</div>
+                  <div class="text-xs text-muted">{{ u.username }}</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="badge badge-{{ u.role }}">{{ u.role }}</span></td>
+            <td class="muted">{{ u.created_at.strftime('%d %b') }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" style="text-align:center;padding:30px;color:var(--text-muted);">No users yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

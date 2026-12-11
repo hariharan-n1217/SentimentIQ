@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Create your SentimentIQ account — Apple-grade NLP intelligence">
+  <title>Create Account | SentimentIQ</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body style="background:var(--apple-bg); min-height:100vh; display:flex; align-items:center; justify-content:center; padding:32px 16px;">
+
+<div style="width:100%; max-width:540px;">
+
+  <!-- Brand Mark -->
+  <div style="display:flex; align-items:center; justify-content:center; gap:12px; margin-bottom:28px;">
+    <div class="logo-icon" style="box-shadow:0 0 20px var(--crimson-glow);">
+      <i class="fa-solid fa-chart-mixed"></i>
+    </div>
+    <div style="font-size:1.35rem; font-weight:800; letter-spacing:-0.03em; color:var(--apple-text);">SentimentIQ</div>
+  </div>
+
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+      <div class="alert alert-{{ 'danger' if category == 'error' else category }}"
+           style="display:flex; align-items:center; gap:10px; padding:12px 16px; border-radius:var(--radius); margin-bottom:16px; font-size:0.88rem; font-weight:500; background:{% if category == 'success' %}var(--success-bg){% else %}var(--danger-bg){% endif %}; color:{% if category == 'success' %}var(--success-text){% else %}var(--danger-text){% endif %}; border:1px solid {% if category == 'success' %}rgba(16,185,129,.2){% else %}rgba(225,29,72,.2){% endif %};">
+        <i class="fa-solid fa-{% if category == 'success' %}circle-check{% else %}circle-exclamation{% endif %}"></i>
+        <span style="flex:1;">{{ message }}</span>
+        <button class="alert-close" onclick="this.parentElement.remove()" style="background:none; border:none; cursor:pointer; color:inherit; opacity:0.7;">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <!-- Register Card -->
+  <div class="card" style="padding:40px 36px; border-radius:var(--radius-2xl); box-shadow:var(--shadow-lg);">
+    <div style="margin-bottom:24px;">
+      <h1 style="font-size:1.75rem; font-weight:800; letter-spacing:-0.03em; margin-bottom:6px;">Create Account</h1>
+      <p style="font-size:0.92rem; color:var(--apple-text-secondary);">Join SentimentIQ to unlock AI review analytics</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.register') }}" id="regForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      
+      <div class="form-group">
+        <label class="form-label" for="full_name">Full Name</label>
+        <div style="position:relative;">
+          <i class="fa-solid fa-id-card" style="position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--apple-text-tertiary); font-size:0.9rem;"></i>
+          <input type="text" id="full_name" name="full_name" class="form-control"
+                 placeholder="Your full name" style="padding-left:40px;"
+                 value="{{ form_data.full_name if form_data else '' }}" required>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="username">Username</label>
+          <input type="text" id="username" name="username" class="form-control"
+                 placeholder="username" value="{{ form_data.username if form_data else '' }}" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="email">Email</label>
+          <input type="email" id="email" name="email" class="form-control"
+                 placeholder="you@email.com" value="{{ form_data.email if form_data else '' }}" required>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <input type="password" id="password" name="password" class="form-control"
+                 placeholder="Min. 8 characters" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="confirm_password">Confirm</label>
+          <input type="password" id="confirm_password" name="confirm_password" class="form-control"
+                 placeholder="Repeat password" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="role">Account Role</label>
+        <select id="role" name="role" class="form-select">
+          <option value="user">User (Customer / Reviewer)</option>
+          <option value="manager">Manager (Analytics &amp; Scraper Access)</option>
+        </select>
+      </div>
+
+      <!-- Password Strength Indicator -->
+      <div style="margin-bottom:20px;">
+        <div style="display:flex; justify-content:space-between; font-size:0.75rem; margin-bottom:6px;">
+          <span style="color:var(--apple-text-tertiary); font-weight:500;">Password strength</span>
+          <span id="strengthLabel" style="font-weight:700; color:var(--apple-text-tertiary);">—</span>
+        </div>
+        <div style="height:4px; background:rgba(0,0,0,0.06); border-radius:var(--radius-full); overflow:hidden;">
+          <div id="strengthBar" style="height:100%; width:0; border-radius:var(--radius-full); transition:all 0.3s ease;"></div>
+        </div>
+      </div>
+
+      <!-- Terms & Conditions Checkbox -->
+      <div class="form-group" style="margin-bottom:24px;">
+        <label style="display:flex; align-items:flex-start; gap:10px; font-size:0.85rem; cursor:pointer; color:var(--apple-text-secondary); line-height:1.4;">
+          <input type="checkbox" name="agree_terms" id="agree_terms" required style="accent-color:var(--crimson); width:16px; height:16px; margin-top:2px;">
+          <span>
+            I agree to the
+            <a href="javascript:void(0)" onclick="openModal('termsModal')" style="font-weight:600; color:var(--crimson); text-decoration:underline;">Terms &amp; Conditions</a>
+            and
+            <a href="javascript:void(0)" onclick="openModal('privacyModal')" style="font-weight:600; color:var(--crimson); text-decoration:underline;">Privacy Policy</a>.
+          </span>
+        </label>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-full btn-lg" id="regBtn" style="font-weight:700;">
+        <i class="fa-solid fa-user-plus"></i> Create Account
+      </button>
+    </form>
+
+    <div style="text-align:center; margin-top:24px; font-size:0.88rem; color:var(--apple-text-secondary);">
+      Already have an account?
+      <a href="{{ url_for('auth.login') }}" style="font-weight:700; color:var(--crimson); margin-left:4px;">Sign in</a>
+    </div>
+  </div>
+</div>
+
+<!-- ── Terms Modal ─────────────────────────────────────────────────────────── -->
+<div id="termsModal" class="policy-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); backdrop-filter:blur(8px); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div class="card" style="max-width:540px; width:100%; max-height:85vh; display:flex; flex-direction:column; box-shadow:var(--shadow-xl); border-radius:var(--radius-2xl);">
+    <div style="padding:20px 24px; border-bottom:1px solid var(--apple-hairline); display:flex; align-items:center; justify-content:space-between;">
+      <h3 style="font-size:1.1rem; font-weight:700; margin:0;"><i class="fa-solid fa-file-contract" style="color:var(--crimson); margin-right:8px;"></i> Terms &amp; Conditions</h3>
+      <button type="button" onclick="closeModal('termsModal')" style="background:none; border:none; font-size:1.2rem; cursor:pointer; color:var(--apple-text-tertiary);">&times;</button>
+    </div>
+    <div style="padding:24px; overflow-y:auto; font-size:0.88rem; line-height:1.6; color:var(--apple-text-secondary);">
+      <h4 style="color:var(--apple-text); margin-bottom:6px;">1. Acceptance of Terms</h4>
+      <p style="margin-bottom:14px;">By creating an account on SentimentIQ, you agree to comply with enterprise data integrity policies and acceptable platform usage guidelines.</p>
+      
+      <h4 style="color:var(--apple-text); margin-bottom:6px;">2. Tenant Data Privacy</h4>
+      <p style="margin-bottom:14px;">Managers strictly view and manage products created under their authenticated organization account. Any unauthorized attempts to access foreign tenant records are strictly prohibited.</p>
+
+      <h4 style="color:var(--apple-text); margin-bottom:6px;">3. AI Analytics Disclaimer</h4>
+      <p>Sentiment analysis predictions and aspect extractions are generated via automated machine learning models for decision-support intelligence.</p>
+    </div>
+    <div style="padding:16px 24px; border-top:1px solid var(--apple-hairline); text-align:right;">
+      <button type="button" class="btn btn-primary btn-sm" onclick="closeModal('termsModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Privacy Modal ───────────────────────────────────────────────────────── -->
+<div id="privacyModal" class="policy-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); backdrop-filter:blur(8px); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div class="card" style="max-width:540px; width:100%; max-height:85vh; display:flex; flex-direction:column; box-shadow:var(--shadow-xl); border-radius:var(--radius-2xl);">
+    <div style="padding:20px 24px; border-bottom:1px solid var(--apple-hairline); display:flex; align-items:center; justify-content:space-between;">
+      <h3 style="font-size:1.1rem; font-weight:700; margin:0;"><i class="fa-solid fa-shield-halved" style="color:var(--crimson); margin-right:8px;"></i> Privacy Policy</h3>
+      <button type="button" onclick="closeModal('privacyModal')" style="background:none; border:none; font-size:1.2rem; cursor:pointer; color:var(--apple-text-tertiary);">&times;</button>
+    </div>
+    <div style="padding:24px; overflow-y:auto; font-size:0.88rem; line-height:1.6; color:var(--apple-text-secondary);">
+      <h4 style="color:var(--apple-text); margin-bottom:6px;">1. Information We Collect</h4>
+      <p style="margin-bottom:14px;">We collect names, registered emails, and encrypted passwords solely for identity management and multi-tenant authorization.</p>
+
+      <h4 style="color:var(--apple-text); margin-bottom:6px;">2. Review Processing</h4>
+      <p style="margin-bottom:14px;">Customer review texts submitted or fetched via e-commerce links are processed solely for NLP feature extraction and aspect categorization.</p>
+
+      <h4 style="color:var(--apple-text); margin-bottom:6px;">3. Data Security</h4>
+      <p>All passwords are encrypted with industry-standard Werkzeug scrypt hashing. Raw database keys and credentials are never exposed through client-facing payloads.</p>
+    </div>
+    <div style="padding:16px 24px; border-top:1px solid var(--apple-hairline); text-align:right;">
+      <button type="button" class="btn btn-primary btn-sm" onclick="closeModal('privacyModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'flex';
+  }
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  }
+  window.addEventListener('click', function(e) {
+    if (e.target.classList.contains('policy-modal')) {
+      e.target.style.display = 'none';
+    }
+  });
+
+  // Dynamic Password Strength Meter
+  document.getElementById('password').addEventListener('input', function() {
+    const val = this.value;
+    const bar = document.getElementById('strengthBar');
+    const lbl = document.getElementById('strengthLabel');
+    let score = 0;
+    if (val.length >= 8)  score++;
+    if (/[A-Z]/.test(val)) score++;
+    if (/[0-9]/.test(val)) score++;
+    if (/[^A-Za-z0-9]/.test(val)) score++;
+    const map = [
+      { w: '0%',   c: '',         t: '—' },
+      { w: '25%',  c: '#ef4444',  t: 'Weak' },
+      { w: '50%',  c: '#f59e0b',  t: 'Fair' },
+      { w: '75%',  c: '#3b82f6',  t: 'Good' },
+      { w: '100%', c: '#10b981',  t: 'Strong' },
+    ];
+    bar.style.width      = map[score].c ? map[score].w : '0';
+    bar.style.background = map[score].c;
+    lbl.textContent      = map[score].t;
+    lbl.style.color      = map[score].c || 'var(--apple-text-tertiary)';
+  });
+
+  document.getElementById('regForm').addEventListener('submit', function() {
+    const btn = document.getElementById('regBtn');
+    btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> <span>Creating account…</span>';
+    btn.disabled = true;
+  });
+</script>
+</body>
+</html>

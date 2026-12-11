@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}500 Internal Server Error{% endblock %}
+{% block page_title %}System Error{% endblock %}
+{% block breadcrumb %}SentimentIQ › 500 Error{% endblock %}
+
+{% block content %}
+<div style="max-width: 640px; margin: 48px auto; text-align: center;">
+  <div class="card" style="padding: 48px 36px; border-radius: var(--radius-2xl); box-shadow: var(--shadow-lg);">
+    <div style="width: 72px; height: 72px; background: var(--danger-bg); color: var(--crimson); border-radius: var(--radius-full); display: grid; place-items: center; font-size: 2rem; margin: 0 auto 20px; box-shadow: 0 0 20px rgba(225,29,72,0.2);">
+      <i class="fa-solid fa-server"></i>
+    </div>
+    
+    <h1 style="font-size: 1.85rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px;">
+      500 &bull; Server Encountered an Issue
+    </h1>
+    
+    <div style="background: var(--danger-bg); color: var(--danger-text); border: 1px solid rgba(225,29,72,0.2); border-radius: var(--radius-md); padding: 14px 18px; margin: 20px 0 24px; font-size: 0.92rem; font-weight: 600;">
+      <i class="fa-solid fa-triangle-exclamation" style="margin-right: 6px;"></i>
+      An unexpected internal condition occurred. Detailed telemetry has been captured for security review.
+    </div>
+
+    <p style="color: var(--apple-text-secondary); font-size: 0.92rem; line-height: 1.6; margin-bottom: 32px;">
+      All database transactions were safely preserved. You may return to your dashboard or re-attempt the previous operation.
+    </p>
+
+    <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+      {% if current_user.is_authenticated and current_user.is_manager %}
+      <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary btn-lg" style="font-weight: 700;">
+        <i class="fa-solid fa-chart-pie"></i> Return to Dashboard
+      </a>
+      {% else %}
+      <a href="{{ url_for('user.home') }}" class="btn btn-primary btn-lg" style="font-weight: 700;">
+        <i class="fa-solid fa-house"></i> Home Catalog
+      </a>
+      {% endif %}
+      <a href="javascript:window.history.back()" class="btn btn-outline btn-lg" style="font-weight: 600;">
+        <i class="fa-solid fa-arrow-left"></i> Go Back
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

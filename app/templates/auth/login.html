@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Sign in to SentimentIQ — Apple-Grade AI-Powered Sentiment Analysis Platform">
+  <title>Sign In | SentimentIQ</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+  <style>
+    /* ── Apple Split Layout Auth Styles ─────────────────────── */
+    .auth-page-container {
+      display: flex;
+      min-height: 100vh;
+      width: 100vw;
+      background: var(--apple-bg);
+      overflow-x: hidden;
+    }
+    .auth-brand-side {
+      flex: 1.1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 60px 64px;
+      position: relative;
+    }
+    .auth-form-side {
+      flex: 1;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 32px;
+      background: var(--apple-bg);
+    }
+    .auth-card-apple {
+      width: 100%;
+      max-width: 440px;
+      background: var(--apple-surface);
+      border: 1px solid var(--apple-hairline);
+      border-radius: var(--radius-2xl);
+      padding: 44px 40px;
+      box-shadow: var(--shadow-lg);
+      transition: transform 0.3s var(--ease-apple);
+    }
+    @media (max-width: 960px) {
+      .auth-brand-side { display: none; }
+      .auth-form-side { flex: 1; padding: 24px 16px; }
+      .auth-card-apple { padding: 32px 24px; box-shadow: var(--shadow-md); }
+    }
+
+    /* Floating Drifting Cards Animation */
+    @keyframes floatCard1 {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(0.5deg); }
+    }
+    @keyframes floatCard2 {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-14px) rotate(-0.5deg); }
+    }
+    @keyframes floatCard3 {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(0.4deg); }
+    }
+    .float-card-1 { animation: floatCard1 8s ease-in-out infinite; }
+    .float-card-2 { animation: floatCard2 9.5s ease-in-out infinite; animation-delay: -3s; }
+    .float-card-3 { animation: floatCard3 7.5s ease-in-out infinite; animation-delay: -5s; }
+
+    /* Animated Error Shake */
+    @keyframes shakeError {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .shake { animation: shakeError 0.4s ease-in-out; }
+  </style>
+</head>
+<body>
+
+<div class="auth-page-container">
+
+  <!-- Left: Immersive Apple Aurora Mesh Brand Panel -->
+  <div class="auth-brand-side aurora-mesh">
+    <!-- Top Brand Mark -->
+    <div style="display:flex; align-items:center; gap:12px; z-index:2;">
+      <div class="logo-icon" style="box-shadow:0 0 20px rgba(225,29,72,0.4);">
+        <i class="fa-solid fa-chart-mixed"></i>
+      </div>
+      <div>
+        <div style="color:#FFFFFF; font-size:1.25rem; font-weight:800; letter-spacing:-0.03em;">SentimentIQ</div>
+        <div style="color:rgba(255,255,255,0.65); font-size:0.7rem; text-transform:uppercase; letter-spacing:0.08em; font-weight:600;">Enterprise AI</div>
+      </div>
+    </div>
+
+    <!-- Center Hero Text & Floating Glass Feature Cards -->
+    <div style="max-width:480px; z-index:2; margin:auto 0;">
+      <div class="badge" style="background:rgba(255,255,255,0.12); color:#FFFFFF; margin-bottom:18px; border:1px solid rgba(255,255,255,0.2); backdrop-filter:blur(8px);">
+        <i class="fa-solid fa-sparkles" style="color:#FDA4AF;"></i> Intelligence Simplified
+      </div>
+      <h1 style="color:#FFFFFF; font-size:2.6rem; font-weight:800; letter-spacing:-0.04em; line-height:1.15; margin-bottom:16px;">
+        Transform customer feedback into decisive clarity.
+      </h1>
+      <p style="color:rgba(255,255,255,0.78); font-size:1.05rem; line-height:1.6; margin-bottom:36px;">
+        Apple-grade natural language processing with automated live e-commerce review extraction and contextual aspect mining.
+      </p>
+
+      <!-- Floating Glass Cards (Apple Depth) -->
+      <div style="display:grid; gap:16px;">
+        <div class="floating-glass-card float-card-1" style="display:flex; align-items:center; gap:16px;">
+          <div style="width:42px; height:42px; border-radius:12px; background:rgba(225,29,72,0.3); display:grid; place-items:center; font-size:1.2rem; flex-shrink:0;">
+            <i class="fa-solid fa-brain" style="color:#FFF;"></i>
+          </div>
+          <div>
+            <div style="font-weight:700; font-size:0.95rem;">Machine Learning Engine</div>
+            <div style="font-size:0.8rem; color:rgba(255,255,255,0.68);">High-confidence sentiment scoring &amp; probability calibration</div>
+          </div>
+        </div>
+
+        <div class="floating-glass-card float-card-2" style="display:flex; align-items:center; gap:16px;">
+          <div style="width:42px; height:42px; border-radius:12px; background:rgba(16,185,129,0.3); display:grid; place-items:center; font-size:1.2rem; flex-shrink:0;">
+            <i class="fa-solid fa-bolt" style="color:#34D399;"></i>
+          </div>
+          <div>
+            <div style="font-weight:700; font-size:0.95rem;">Live E-Commerce Auto-Scraper</div>
+            <div style="font-size:0.8rem; color:rgba(255,255,255,0.68);">Instant review ingestion from Amazon, Flipkart &amp; Shopsy links</div>
+          </div>
+        </div>
+
+        <div class="floating-glass-card float-card-3" style="display:flex; align-items:center; gap:16px;">
+          <div style="width:42px; height:42px; border-radius:12px; background:rgba(245,158,11,0.3); display:grid; place-items:center; font-size:1.2rem; flex-shrink:0;">
+            <i class="fa-solid fa-magnifying-glass-chart" style="color:#FBBF24;"></i>
+          </div>
+          <div>
+            <div style="font-weight:700; font-size:0.95rem;">Aspect Problem Detector</div>
+            <div style="font-size:0.8rem; color:rgba(255,255,255,0.68);">Category-aware defect diagnosis and severity telemetry</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Attribution -->
+    <div style="color:rgba(255,255,255,0.5); font-size:0.8rem; z-index:2;">
+      Designed with Apple Human Interface Guidelines &bull; 2026
+    </div>
+  </div>
+
+  <!-- Right: Apple Glass Centered Form Card -->
+  <div class="auth-form-side">
+    <div class="auth-card-apple" id="authCard">
+
+      <div style="margin-bottom:28px;">
+        <h2 style="font-size:1.75rem; font-weight:800; letter-spacing:-0.03em; margin-bottom:6px;">
+          Welcome back
+        </h2>
+        <p style="font-size:0.92rem; color:var(--apple-text-secondary);">
+          Sign in to your SentimentIQ workspace
+        </p>
+      </div>
+
+      <!-- Flash Messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+          <div class="alert alert-{{ 'danger' if category == 'error' else category }}"
+               style="display:flex; align-items:center; gap:10px; padding:12px 16px; border-radius:var(--radius); margin-bottom:20px; font-size:0.88rem; font-weight:500; background:{% if category == 'success' %}var(--success-bg){% else %}var(--danger-bg){% endif %}; color:{% if category == 'success' %}var(--success-text){% else %}var(--danger-text){% endif %}; border:1px solid {% if category == 'success' %}rgba(16,185,129,.2){% else %}rgba(225,29,72,.2){% endif %};">
+            <i class="fa-solid fa-{% if category == 'success' %}circle-check{% else %}circle-exclamation{% endif %}"></i>
+            <span style="flex:1;">{{ message }}</span>
+            <button class="alert-close" onclick="this.parentElement.remove()" style="background:none; border:none; cursor:pointer; color:inherit; opacity:0.7;">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <!-- Sign In Form -->
+      <form method="POST" action="{{ url_for('auth.login') }}" id="loginForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-group">
+          <label class="form-label" for="identifier">Username or Email</label>
+          <div style="position:relative;">
+            <i class="fa-solid fa-user" style="position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--apple-text-tertiary); font-size:0.9rem;"></i>
+            <input type="text" id="identifier" name="identifier" class="form-control"
+                   placeholder="Enter username or email" style="padding-left:40px;"
+                   required autocomplete="username">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <label class="form-label" for="password" style="margin-bottom:0;">Password</label>
+            <a href="javascript:void(0)" onclick="alert('Please contact your administrator to reset credentials.')" style="font-size:0.78rem; font-weight:600; color:var(--crimson);">Forgot password?</a>
+          </div>
+          <div style="position:relative;">
+            <i class="fa-solid fa-lock" style="position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--apple-text-tertiary); font-size:0.9rem;"></i>
+            <input type="password" id="password" name="password" class="form-control"
+                   placeholder="Enter your password" style="padding-left:40px; padding-right:40px;"
+                   required autocomplete="current-password">
+            <button type="button" onclick="togglePwd()" style="position:absolute; right:12px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--apple-text-tertiary); cursor:pointer; padding:6px;">
+              <i class="fa-solid fa-eye" id="pwdEye"></i>
+            </button>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px;">
+          <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem; color:var(--apple-text-secondary); cursor:pointer;">
+            <input type="checkbox" name="remember" style="accent-color:var(--crimson); width:16px; height:16px; border-radius:4px;">
+            Keep me signed in
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-full btn-lg" id="loginBtn" style="font-weight:700;">
+          <i class="fa-solid fa-arrow-right-to-bracket"></i>
+          <span>Sign In</span>
+        </button>
+      </form>
+
+      <div style="text-align:center; margin-top:24px; font-size:0.88rem; color:var(--apple-text-secondary);">
+        Don't have an account?
+        <a href="{{ url_for('auth.register') }}" style="font-weight:700; color:var(--crimson); margin-left:4px;">Create an account</a>
+      </div>
+
+      <!-- Demo Credentials Apple Pill Callout -->
+      <div style="margin-top:24px; padding:14px 18px; background:rgba(0,0,0,0.03); border:1px solid var(--apple-hairline); border-radius:var(--radius-md);">
+        <div style="font-size:0.7rem; font-weight:700; color:var(--apple-text-tertiary); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px;">
+          <i class="fa-solid fa-key" style="margin-right:4px;"></i> Demo Credentials
+        </div>
+        <div style="display:grid; gap:4px; font-size:0.8rem; color:var(--apple-text-secondary);">
+          <div><strong style="color:var(--apple-text);">Manager:</strong> <code>manager</code> &bull; <code>Manager@1234</code></div>
+          <div><strong style="color:var(--apple-text);">Admin:</strong> <code>admin</code> &bull; <code>Admin@1234</code></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function togglePwd() {
+    const input = document.getElementById('password');
+    const eye = document.getElementById('pwdEye');
+    if (input.type === 'password') {
+      input.type = 'text';
+      eye.className = 'fa-solid fa-eye-slash';
+    } else {
+      input.type = 'password';
+      eye.className = 'fa-solid fa-eye';
+    }
+  }
+
+  document.getElementById('loginForm').addEventListener('submit', function() {
+    const btn = document.getElementById('loginBtn');
+    btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> <span>Authenticating…</span>';
+    btn.style.opacity = '0.85';
+    btn.disabled = true;
+  });
+
+  // If error alert is present, trigger Apple shake micro-animation
+  if (document.querySelector('.alert-danger')) {
+    const card = document.getElementById('authCard');
+    if (card) {
+      card.classList.add('shake');
+      setTimeout(() => card.classList.remove('shake'), 450);
+    }
+  }
+</script>
+</body>
+</html>

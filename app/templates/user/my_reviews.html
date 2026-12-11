@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}My Reviews{% endblock %}
+{% block page_title %}My Reviews{% endblock %}
+{% block breadcrumb %}SentimentIQ › Customer Feedback › History{% endblock %}
+
+{% block content %}
+
+<div class="card" style="border-radius:var(--radius-2xl); box-shadow:var(--shadow-md);">
+  <div class="card-header" style="padding:22px 28px;">
+    <div>
+      <span class="card-title" style="font-size:1.15rem;">
+        <i class="fa-solid fa-list-check" style="color:var(--crimson);"></i> My Submission History
+      </span>
+      <div class="text-xs text-muted" style="margin-top:2px;">
+        Track all customer feedback submitted from this organization account and view automated NLP outputs
+      </div>
+    </div>
+    <span class="badge badge-admin" style="font-size:0.8rem; padding:5px 12px;">{{ reviews.total }} total reviews</span>
+  </div>
+
+  <div class="card-body" style="padding:0;">
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Product</th>
+            <th>Review Feedback</th>
+            <th>Sentiment</th>
+            <th>Confidence</th>
+            <th>Rating</th>
+            <th>Channel</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rev in reviews.items %}
+          <tr>
+            <td class="text-muted" style="font-size:0.82rem;">#{{ rev.id }}</td>
+            <td>
+              <div style="font-weight:700; font-size:0.9rem; color:var(--apple-text);">{{ rev.product.name }}</div>
+              <div class="text-xs text-muted">{{ rev.product.category.name }}</div>
+            </td>
+            <td style="max-width:300px;">
+              <div class="truncate" title="{{ rev.raw_text }}" style="font-size:0.88rem; color:var(--apple-text-secondary);">
+                {{ rev.raw_text[:85] }}{% if rev.raw_text|length > 85 %}…{% endif %}
+              </div>
+            </td>
+            <td>
+              <span class="badge {{ rev.sentiment_badge_class() }}">
+                {% if rev.sentiment_label == 'positive' %}<i class="fa-solid fa-arrow-up"></i>
+                {% elif rev.sentiment_label == 'negative' %}<i class="fa-solid fa-arrow-down"></i>
+                {% else %}<i class="fa-solid fa-minus"></i>{% endif %}
+                {{ rev.sentiment_label | capitalize if rev.sentiment_label else 'N/A' }}
+              </span>
+            </td>
+            <td>
+              <div style="font-weight:700; font-size:0.88rem;">{{ '%.1f'|format(rev.confidence or 0) }}%</div>
+            </td>
+            <td>
+              {% if rev.rating %}
+              <div style="color:#F59E0B; font-size:0.88rem; letter-spacing:1px;">
+                {% for i in range(rev.rating) %}★{% endfor %}
+              </div>
+              {% else %}
+              <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge" style="background:rgba(0,0,0,0.035); color:var(--apple-text-secondary); font-size:0.72rem;">{{ rev.source }}</span>
+            </td>
+            <td class="text-muted" style="font-size:0.82rem;">{{ rev.created_at.strftime('%d %b %Y') }}</td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="8" style="text-align:center; padding:56px 24px; color:var(--apple-text-tertiary);">
+              <i class="fa-solid fa-inbox" style="font-size:2.8rem; display:block; margin-bottom:12px; opacity:0.3;"></i>
+              <div style="font-size:1.05rem; font-weight:600; color:var(--apple-text); margin-bottom:6px;">No reviews recorded yet</div>
+              <p style="font-size:0.88rem; margin-bottom:18px;">Contribute your first product review or import an e-commerce link.</p>
+              <a href="{{ url_for('user.submit_review') }}" class="btn btn-primary btn-sm" style="font-weight:700;">
+                <i class="fa-solid fa-pen-to-square"></i> Submit Review Now
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  {% if reviews.pages > 1 %}
+  <div style="padding:18px 28px; border-top:1px solid var(--apple-hairline); display:flex; justify-content:center; align-items:center; gap:8px;">
+    {% if reviews.has_prev %}
+    <a href="{{ url_for('user.my_reviews', page=reviews.prev_num) }}" class="btn btn-outline btn-sm">
+      <i class="fa-solid fa-chevron-left"></i>
+    </a>
+    {% endif %}
+    <span class="text-xs text-muted" style="font-weight:600; padding:0 8px;">Page {{ reviews.page }} of {{ reviews.pages }}</span>
+    {% if reviews.has_next %}
+    <a href="{{ url_for('user.my_reviews', page=reviews.next_num) }}" class="btn btn-outline btn-sm">
+      <i class="fa-solid fa-chevron-right"></i>
+    </a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</div>
+
+{% endblock %}

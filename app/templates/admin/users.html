@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Manage Users{% endblock %}
+{% block page_title %}User Management{% endblock %}
+{% block breadcrumb %}SentimentIQ › Admin › Users{% endblock %}
+
+{% block content %}
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title"><i class="fa-solid fa-users"></i> All Users <span class="badge badge-admin">{{ users|length }}</span></span>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">
+      <i class="fa-solid fa-user-plus"></i> Add User
+    </a>
+  </div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Joined</th>
+            <th>Last Login</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <img src="{{ u.get_avatar_url() }}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;">
+                <div>
+                  <div style="font-weight:600;font-size:.88rem;">{{ u.full_name }}</div>
+                  <div class="text-xs text-muted">@{{ u.username }}</div>
+                </div>
+              </div>
+            </td>
+            <td class="muted">{{ u.email }}</td>
+            <td><span class="badge badge-{{ u.role }}">{{ u.role }}</span></td>
+            <td>
+              {% if u.is_active %}
+              <span class="badge badge-positive"><i class="fa-solid fa-circle" style="font-size:.4rem;"></i> Active</span>
+              {% else %}
+              <span class="badge" style="background:#f1f5f9;color:#64748b;"><i class="fa-solid fa-circle" style="font-size:.4rem;"></i> Inactive</span>
+              {% endif %}
+            </td>
+            <td class="muted">{{ u.created_at.strftime('%d %b %Y') }}</td>
+            <td class="muted">{{ u.last_login.strftime('%d %b %Y') if u.last_login else '—' }}</td>
+            <td>
+              <div style="display:flex;gap:6px;align-items:center;">
+                {% if u.id != current_user.id %}
+                <!-- Toggle active -->
+                <form method="POST" action="{{ url_for('admin.toggle_user', uid=u.id) }}" style="display:inline;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm {{ 'btn-ghost' if u.is_active else 'btn-success' }}"
+                          title="{{ 'Deactivate' if u.is_active else 'Activate' }}"
+                          onclick="return confirm('{{ 'Deactivate' if u.is_active else 'Activate' }} {{ u.username }}?')">
+                    <i class="fa-solid fa-{{ 'ban' if u.is_active else 'circle-check' }}"></i>
+                  </button>
+                </form>
+
+                <!-- Reset password modal trigger -->
+                <button class="btn btn-outline btn-sm" onclick="showReset('{{ u.id }}', '{{ u.username }}')" title="Reset Password">
+                  <i class="fa-solid fa-key"></i>
+                </button>
+                {% else %}
+                <span class="text-xs text-muted">(You)</span>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Reset Password Modal -->
+<div id="resetModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;display:none;align-items:center;justify-content:center;">
+  <div style="background:var(--white);border-radius:var(--radius-lg);padding:32px;width:100%;max-width:420px;box-shadow:var(--shadow-lg);">
+    <h3 style="margin-bottom:6px;"><i class="fa-solid fa-key text-crimson"></i> Reset Password</h3>
+    <p class="text-sm text-muted mb-4">Set a new password for <strong id="resetUsername"></strong></p>
+    <form method="POST" id="resetForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label class="form-label">New Password</label>
+        <input type="password" name="new_password" id="newPassword" class="form-control"
+               placeholder="Minimum 8 characters" required>
+      </div>
+      <div class="flex gap-3 mt-4">
+        <button type="submit" class="btn btn-primary flex-1">Reset Password</button>
+        <button type="button" class="btn btn-ghost" onclick="closeReset()">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showReset(uid, username) {
+  document.getElementById('resetUsername').textContent = username;
+  document.getElementById('resetForm').action = `/admin/users/reset/${uid}`;
+  const modal = document.getElementById('resetModal');
+  modal.style.display = 'flex';
+}
+function closeReset() {
+  document.getElementById('resetModal').style.display = 'none';
+  document.getElementById('newPassword').value = '';
+}
+</script>
+{% endblock %}

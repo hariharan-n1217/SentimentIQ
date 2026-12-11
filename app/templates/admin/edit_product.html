@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Edit Product{% endblock %}
+{% block page_title %}Edit Product{% endblock %}
+{% block breadcrumb %}SentimentIQ › Products › Edit Product{% endblock %}
+
+{% block content %}
+<div style="max-width:720px; margin:0 auto; width:100%;">
+  <div class="card" style="border-radius:var(--radius-2xl); box-shadow:var(--shadow-md);">
+    <div class="card-header" style="padding:22px 28px;">
+      <div>
+        <span class="card-title" style="font-size:1.15rem;">
+          <i class="fa-solid fa-pen-to-square" style="color:var(--crimson);"></i> Edit &bull; {{ product.name }}
+        </span>
+        <div class="text-xs text-muted" style="margin-top:2px;">Update product metadata, e-commerce link and visibility status</div>
+      </div>
+      <a href="{{ url_for('admin.products') }}" class="btn btn-ghost btn-sm" style="border:1px solid var(--apple-hairline);">
+        <i class="fa-solid fa-arrow-left"></i> Back to Inventory
+      </a>
+    </div>
+
+    <div class="card-body" style="padding:28px;">
+      <form method="POST" action="{{ url_for('admin.edit_product', pid=product.id) }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <!-- Section 1: General Info -->
+        <div style="font-size:0.75rem; font-weight:700; color:var(--apple-text-tertiary); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:14px;">
+          1. General Product Information
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="name">Product Name <span style="color:var(--crimson);">*</span></label>
+            <input type="text" id="name" name="name" class="form-control"
+                   value="{{ product.name }}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="category_id">Category <span style="color:var(--crimson);">*</span></label>
+            <select id="category_id" name="category_id" class="form-select" required>
+              {% for c in categories %}
+              <option value="{{ c.id }}" {% if c.id == product.category_id %}selected{% endif %}>{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="brand">Brand</label>
+            <input type="text" id="brand" name="brand" class="form-control" value="{{ product.brand or '' }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="price">Price (₹ / $)</label>
+            <input type="number" id="price" name="price" class="form-control"
+                   value="{{ product.price or '' }}" step="0.01" min="0">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="description">Product Description</label>
+          <textarea id="description" name="description" class="form-control" rows="3">{{ product.description or '' }}</textarea>
+        </div>
+
+        <!-- Section 2: Live Ingestion Link -->
+        <div style="font-size:0.75rem; font-weight:700; color:var(--apple-text-tertiary); text-transform:uppercase; letter-spacing:0.06em; margin:24px 0 14px;">
+          2. Live E-Commerce Ingestion Link
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="product_url">
+            <i class="fa-solid fa-link" style="color:var(--crimson); margin-right:4px;"></i> Amazon / Flipkart Product URL
+          </label>
+          <input type="url" id="product_url" name="product_url" class="form-control"
+                 placeholder="https://www.amazon.in/dp/..." value="{{ product.product_url or '' }}">
+          <div class="text-xs text-muted" style="margin-top:6px;">
+            <i class="fa-solid fa-circle-info"></i> Syncing reviews uses this destination URL for anti-bot browser requests.
+          </div>
+        </div>
+
+        <!-- Section 3: Media Upload -->
+        <div style="font-size:0.75rem; font-weight:700; color:var(--apple-text-tertiary); text-transform:uppercase; letter-spacing:0.06em; margin:24px 0 14px;">
+          3. Product Imagery
+        </div>
+
+        {% if product.image_url %}
+        <div class="form-group">
+          <label class="form-label">Current Product Image</label>
+          <div style="display:flex; align-items:center; gap:16px; padding:12px 16px; background:rgba(0,0,0,0.02); border:1px solid var(--apple-hairline); border-radius:var(--radius-lg);">
+            <img src="{{ product.get_image_url() }}" style="width:72px; height:72px; border-radius:var(--radius); object-fit:cover; border:1px solid var(--apple-hairline);">
+            <div>
+              <div style="font-weight:600; font-size:0.88rem; color:var(--apple-text);">Active Product Image</div>
+              <div class="text-xs text-muted">Upload a new image below if you wish to replace it.</div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="form-group">
+          <label class="form-label">Replace Image</label>
+          <input type="file" name="image" accept="image/*" class="form-control">
+        </div>
+
+        <div class="form-group" style="margin-top:20px;">
+          <label style="display:flex; align-items:center; gap:12px; cursor:pointer; font-size:0.9rem; color:var(--apple-text);">
+            <input type="checkbox" name="is_active" {% if product.is_active %}checked{% endif %}
+                   style="accent-color:var(--crimson); width:18px; height:18px; border-radius:4px;">
+            <span><strong>Publish to Public Catalog</strong> (Active for customer reviews)</span>
+          </label>
+        </div>
+
+        <!-- Sticky Bottom Actions -->
+        <div style="display:flex; gap:12px; margin-top:32px; padding-top:20px; border-top:1px solid var(--apple-hairline);">
+          <button type="submit" class="btn btn-primary btn-lg" style="flex:1; font-weight:700;">
+            <i class="fa-solid fa-floppy-disk"></i> Save Product Changes
+          </button>
+          <a href="{{ url_for('admin.products') }}" class="btn btn-ghost btn-lg" style="border:1px solid var(--apple-hairline);">
+            Cancel
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

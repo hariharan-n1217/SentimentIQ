@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="description" content="{% block meta_desc %}SentimentIQ is an Apple-grade enterprise AI-powered text sentiment analysis system transforming customer reviews into actionable intelligence.{% endblock %}">
+  <meta name="keywords" content="sentiment analysis, customer feedback analytics, NLP, machine learning, aspect detector, product reviews">
+  <meta name="author" content="SentimentIQ AI Systems">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="{{ request.base_url }}">
+
+  <!-- Theme Pre-detection to prevent flash -->
+  <script>
+    (function() {
+      try {
+        const savedTheme = localStorage.getItem('sentimentiq-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', savedTheme);
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- OpenGraph Metadata -->
+  <meta property="og:site_name" content="SentimentIQ">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{% block og_title %}Product Analytics | SentimentIQ{% endblock %}">
+  <meta property="og:description" content="AI-powered customer sentiment analysis, aspect problem mining, and live e-commerce ingestion.">
+  <meta property="og:url" content="{{ request.base_url }}">
+
+  <!-- Twitter Card Metadata -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{% block twitter_title %}Product Analytics | SentimentIQ{% endblock %}">
+  <meta name="twitter:description" content="AI-powered customer sentiment analysis, aspect problem mining, and live e-commerce ingestion.">
+
+  <title>{% block title %}Product Analytics{% endblock %} | SentimentIQ</title>
+
+  <!-- Favicons -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+
+  <!-- Typography: Inter & SF Pro System Font Fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Icons: Font Awesome + Lucide Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Master Apple-Grade CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<div class="app-wrapper">
+
+  <!-- ── Mobile Sidebar Backdrop ──────────────────────────────────────── -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
+
+  <!-- ── Apple Glass Sidebar ──────────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar" aria-label="Main Navigation">
+
+    <!-- Logo -->
+    <div class="sidebar-logo">
+      <div class="logo-icon"><i class="fa-solid fa-chart-mixed"></i></div>
+      <div style="flex:1;">
+        <div class="logo-text">SentimentIQ</div>
+        <div class="logo-sub">AI Analytics</div>
+      </div>
+      <button class="sidebar-close-btn" onclick="closeSidebar()" title="Close sidebar" aria-label="Close sidebar">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- User Card -->
+    {% if current_user.is_authenticated %}
+    <div class="sidebar-user">
+      <img src="{{ current_user.get_avatar_url() }}" alt="Avatar" class="sidebar-avatar">
+      <div style="overflow:hidden;">
+        <div class="sidebar-user-name truncate">{{ current_user.full_name }}</div>
+        <div class="sidebar-user-role">{{ current_user.role }}</div>
+      </div>
+    </div>
+    {% else %}
+    <div class="sidebar-user">
+      <div class="sidebar-avatar" style="display:flex;align-items:center;justify-content:center;background:var(--crimson);color:#fff;border-radius:50%;width:40px;height:40px;">
+        <i class="fa-solid fa-user"></i>
+      </div>
+      <div>
+        <div class="sidebar-user-name">Guest User</div>
+        <div class="sidebar-user-role"><a href="{{ url_for('auth.login') }}" style="color:var(--crimson);font-weight:600;">Sign In &rarr;</a></div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Navigation -->
+    <nav class="sidebar-nav">
+
+      {% if current_user.is_authenticated and (current_user.is_manager or current_user.role in ['admin', 'manager']) %}
+      <div class="nav-section-label">Product Management</div>
+      <a href="{{ url_for('admin.products') }}"
+         class="nav-item {% if request.endpoint == 'admin.products' %}active{% endif %}">
+        <i class="fa-solid fa-boxes-stacked"></i> <span>Manage Products</span>
+      </a>
+      <a href="{{ url_for('admin.add_product') }}"
+         class="nav-item {% if request.endpoint == 'admin.add_product' %}active{% endif %}">
+        <i class="fa-solid fa-circle-plus"></i> <span>+ Add Product</span>
+      </a>
+      {% endif %}
+
+      {% if current_user.is_manager %}
+      <div class="nav-section-label">Analytics</div>
+      <a href="{{ url_for('dashboard.index') }}"
+         class="nav-item {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+        <i class="fa-solid fa-chart-pie"></i> <span>Dashboard</span>
+      </a>
+      <a href="{{ url_for('dashboard.compare') }}"
+         class="nav-item {% if request.endpoint == 'dashboard.compare' %}active{% endif %}">
+        <i class="fa-solid fa-code-compare"></i> <span>Compare Products</span>
+      </a>
+      {% endif %}
+
+      <div class="nav-section-label">Reviews</div>
+      <a href="{{ url_for('user.home') }}"
+         class="nav-item {% if request.endpoint == 'user.home' %}active{% endif %}">
+        <i class="fa-solid fa-house"></i> <span>Catalog Home</span>
+      </a>
+      <a href="{{ url_for('user.submit_review') }}"
+         class="nav-item {% if request.endpoint == 'user.submit_review' %}active{% endif %}">
+        <i class="fa-solid fa-pen-to-square"></i> <span>Submit Review</span>
+      </a>
+      <a href="{{ url_for('user.bulk_upload') }}"
+         class="nav-item {% if request.endpoint == 'user.bulk_upload' %}active{% endif %}">
+        <i class="fa-solid fa-file-arrow-up"></i> <span>Bulk Upload</span>
+      </a>
+      <a href="{{ url_for('user.my_reviews') }}"
+         class="nav-item {% if request.endpoint == 'user.my_reviews' %}active{% endif %}">
+        <i class="fa-solid fa-list-check"></i> <span>My Reviews</span>
+      </a>
+
+    </nav>
+
+    <!-- Sidebar footer with Theme Toggle & Logout -->
+    <div class="sidebar-footer">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; padding:0 6px;">
+        <span class="text-xs text-muted" style="font-weight:600; text-transform:uppercase;">Theme</span>
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Switch Light/Dark Mode" aria-label="Toggle theme">
+          <i class="fa-solid fa-moon" id="themeIcon"></i>
+        </button>
+      </div>
+
+      {% if current_user.is_authenticated %}
+      <a href="{{ url_for('auth.logout') }}" class="nav-item" style="color:var(--crimson);">
+        <i class="fa-solid fa-arrow-right-from-bracket text-crimson"></i>
+        <span>Sign Out</span>
+      </a>
+      {% else %}
+      <a href="{{ url_for('auth.login') }}" class="nav-item" style="color:var(--crimson);">
+        <i class="fa-solid fa-arrow-right-to-bracket text-crimson"></i>
+        <span>Sign In</span>
+      </a>
+      {% endif %}
+    </div>
+  </aside>
+
+  <!-- ── Main Content ─────────────────────────────────────────────────── -->
+  <div class="main-content">
+
+    <!-- Apple Glass Topnav -->
+    <header class="topnav">
+      <div class="topnav-left">
+        <button class="topnav-btn" id="sidebarToggle" onclick="toggleSidebar()" title="Toggle sidebar" aria-label="Toggle Navigation" aria-expanded="false" aria-controls="sidebar">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <div>
+          <div class="page-title">{% block page_title %}Dashboard{% endblock %}</div>
+          <div class="page-breadcrumb">{% block breadcrumb %}SentimentIQ{% endblock %}</div>
+        </div>
+      </div>
+      <div class="topnav-right">
+        <!-- Quick Command Palette Trigger -->
+        <button class="cmd-k-trigger" onclick="openCmdPalette()" title="Press ⌘K or Ctrl+K to open">
+          <i class="fa-solid fa-magnifying-glass" style="font-size:0.8rem;"></i>
+          <span>Search or jump to…</span>
+          <span class="cmd-k-badge">⌘K</span>
+        </button>
+
+        <!-- Dark/Light Theme Button -->
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
+          <i class="fa-solid fa-moon" id="topThemeIcon"></i>
+        </button>
+
+        <span class="text-xs text-muted topnav-date">
+          <i class="fa-regular fa-clock"></i>
+          {{ now.strftime('%d %b %Y') if now else '' }}
+        </span>
+
+        {% if current_user.is_authenticated and current_user.is_manager %}
+        <a href="{{ url_for('admin.add_product') }}" class="btn btn-outline btn-sm topnav-action-btn" title="Add Product">
+          <i class="fa-solid fa-plus"></i> <span class="nav-btn-text">Add Product</span>
+        </a>
+        {% endif %}
+        <a href="{{ url_for('user.submit_review') }}" class="btn btn-primary btn-sm topnav-action-btn" title="New Review">
+          <i class="fa-solid fa-plus"></i> <span class="nav-btn-text">New Review</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Flash messages with Apple Glass Pill Design -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="flash-container" style="padding:16px 36px 0; max-width:1440px; margin:0 auto; width:100%;">
+        {% for category, message in messages %}
+        <div class="alert alert-{{ 'danger' if category == 'error' else category }}"
+             style="display:flex; align-items:center; gap:12px; padding:12px 18px; border-radius:var(--radius); margin-bottom:12px; box-shadow:var(--shadow-sm); font-size:0.88rem; font-weight:500; background:{% if category == 'success' %}var(--success-bg){% elif category == 'danger' or category == 'error' %}var(--danger-bg){% else %}var(--info-bg){% endif %}; color:{% if category == 'success' %}var(--success-text){% elif category == 'danger' or category == 'error' %}var(--danger-text){% else %}var(--info-text){% endif %}; border:1px solid {% if category == 'success' %}rgba(16,185,129,.2){% elif category == 'danger' or category == 'error' %}rgba(225,29,72,.2){% else %}rgba(2,132,199,.2){% endif %};">
+          <i class="fa-solid fa-{% if category == 'success' %}circle-check{% elif category == 'danger' or category == 'error' %}circle-exclamation{% elif category == 'warning' %}triangle-exclamation{% else %}circle-info{% endif %}"></i>
+          <span style="flex:1;">{{ message }}</span>
+          <button class="alert-close" onclick="this.parentElement.remove()" style="background:none; border:none; cursor:pointer; color:inherit; opacity:0.7;">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endwith %}
+
+    <!-- Page content -->
+    <main class="page-body">
+      {% block content %}{% endblock %}
+    </main>
+
+    <!-- Apple Semantic Footer -->
+    <footer class="app-footer" style="padding:20px 36px; border-top:1px solid var(--apple-hairline); background:var(--apple-surface); color:var(--apple-text-tertiary); font-size:.82rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:auto;">
+      <div>
+        &copy; {{ now.year }} <strong>SentimentIQ</strong>. AI-Powered Customer Sentiment Intelligence.
+      </div>
+      <div style="display:flex; gap:18px; align-items:center;">
+        <span style="display:inline-flex; align-items:center; gap:6px;">
+          <span style="width:8px; height:8px; border-radius:50%; background:#10B981; box-shadow:0 0 6px rgba(16,185,129,.6);"></span> Engine Operational
+        </span>
+        <a href="{{ url_for('user.home') }}" style="color:var(--apple-text-secondary); text-decoration:none;">Review Catalog</a>
+        <a href="{{ url_for('dashboard.index') }}" style="color:var(--apple-text-secondary); text-decoration:none;">Analytics</a>
+      </div>
+    </footer>
+
+  </div><!-- /main-content -->
+</div><!-- /app-wrapper -->
+
+<!-- ── Apple Cmd+K Command Palette Modal ─────────────────────────────── -->
+<div class="cmd-palette-backdrop" id="cmdPaletteBackdrop" onclick="handleCmdBackdropClick(event)">
+  <div class="cmd-palette-modal">
+    <div class="cmd-palette-input-wrap">
+      <i class="fa-solid fa-magnifying-glass" style="color:var(--apple-text-tertiary);"></i>
+      <input type="text" id="cmdPaletteInput" class="cmd-palette-input" placeholder="Type a command or search page…" autocomplete="off" oninput="filterCmdItems(this.value)">
+      <span class="cmd-k-badge" style="cursor:pointer;" onclick="closeCmdPalette()">ESC</span>
+    </div>
+    <div class="cmd-palette-results" id="cmdPaletteResults">
+      <div class="cmd-item" onclick="navigateCmd('{{ url_for('dashboard.index') }}')">
+        <i class="fa-solid fa-chart-pie" style="width:20px; color:var(--crimson);"></i>
+        <div style="flex:1;">
+          <div style="font-weight:600;">Analytics Dashboard</div>
+          <div class="text-xs text-muted">View KPI telemetry, charts & live scraper</div>
+        </div>
+        <span class="cmd-k-badge">G D</span>
+      </div>
+
+      <div class="cmd-item" onclick="navigateCmd('{{ url_for('admin.products') }}')">
+        <i class="fa-solid fa-boxes-stacked" style="width:20px; color:var(--crimson);"></i>
+        <div style="flex:1;">
+          <div style="font-weight:600;">Manage Products</div>
+          <div class="text-xs text-muted">Browse, edit and manage product inventory</div>
+        </div>
+        <span class="cmd-k-badge">G P</span>
+      </div>
+
+      <div class="cmd-item" onclick="navigateCmd('{{ url_for('admin.add_product') }}')">
+        <i class="fa-solid fa-circle-plus" style="width:20px; color:var(--crimson);"></i>
+        <div style="flex:1;">
+          <div style="font-weight:600;">Add New Product</div>
+          <div class="text-xs text-muted">Create a new item in the catalogue</div>
+        </div>
+        <span class="cmd-k-badge">N P</span>
+      </div>
+
+      <div class="cmd-item" onclick="navigateCmd('{{ url_for('user.submit_review') }}')">
+        <i class="fa-solid fa-pen-to-square" style="width:20px; color:var(--crimson);"></i>
+        <div style="flex:1;">
+          <div style="font-weight:600;">Submit Review</div>
+          <div class="text-xs text-muted">Analyze single review or scrape live URL</div>
+        </div>
+        <span class="cmd-k-badge">N R</span>
+      </div>
+
+      <div class="cmd-item" onclick="navigateCmd('{{ url_for('user.bulk_upload') }}')">
+        <i class="fa-solid fa-file-arrow-up" style="width:20px; color:var(--crimson);"></i>
+        <div style="flex:1;">
+          <div style="font-weight:600;">Bulk Review Upload</div>
+          <div class="text-xs text-muted">Upload CSV / Excel dataset for NLP processing</div>
+        </div>
+        <span class="cmd-k-badge">B U</span>
+      </div>
+
+      <div class="cmd-item" onclick="navigateCmd('{{ url_for('dashboard.compare') }}')">
+        <i class="fa-solid fa-code-compare" style="width:20px; color:var(--crimson);"></i>
+        <div style="flex:1;">
+          <div style="font-weight:600;">Compare Products</div>
+          <div class="text-xs text-muted">Head-to-head sentiment and aspect diffing</div>
+        </div>
+        <span class="cmd-k-badge">C P</span>
+      </div>
+
+      <div class="cmd-item" onclick="toggleTheme(); closeCmdPalette();">
+        <i class="fa-solid fa-circle-half-stroke" style="width:20px; color:var(--crimson);"></i>
+        <div style="flex:1;">
+          <div style="font-weight:600;">Toggle Light / Dark Mode</div>
+          <div class="text-xs text-muted">Switch between Apple Light & Pro Dark themes</div>
+        </div>
+        <span class="cmd-k-badge">T</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+
+<!-- App Core Script -->
+<script>
+  // ── Lucide icons activation ────────────────────────────────
+  if (window.lucide) {
+    window.lucide.createIcons();
+  }
+
+  // ── Theme Manager ──────────────────────────────────────────
+  function updateThemeIcons(theme) {
+    const isDark = theme === 'dark';
+    const icons = ['themeIcon', 'topThemeIcon'];
+    icons.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+      }
+    });
+  }
+
+  function toggleTheme() {
+    const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+    const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', nextTheme);
+    localStorage.setItem('sentimentiq-theme', nextTheme);
+    updateThemeIcons(nextTheme);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+    updateThemeIcons(currentTheme);
+  });
+
+  // ── Mobile Sidebar Drawer & ARIA management ────────────────
+  function closeSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const toggleBtn = document.getElementById('sidebarToggle');
+    if (sidebar && sidebar.classList.contains('open')) {
+      sidebar.classList.remove('open');
+      if (backdrop) backdrop.classList.remove('show');
+      document.body.classList.remove('sidebar-open');
+      if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+      sidebar.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const toggleBtn = document.getElementById('sidebarToggle');
+    if (window.innerWidth <= 768) {
+      const isOpen = sidebar.classList.toggle('open');
+      if (backdrop) {
+        if (isOpen) {
+          backdrop.classList.add('show');
+          document.body.classList.add('sidebar-open');
+          if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
+          sidebar.setAttribute('aria-hidden', 'false');
+        } else {
+          backdrop.classList.remove('show');
+          document.body.classList.remove('sidebar-open');
+          if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+          sidebar.setAttribute('aria-hidden', 'true');
+        }
+      }
+    } else {
+      sidebar.classList.toggle('collapsed');
+      const mainContent = document.querySelector('.main-content');
+      if (mainContent) {
+        mainContent.classList.toggle('expanded');
+      }
+    }
+  }
+
+  // ── Close sidebar when clicking links on mobile ────────────
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.sidebar-nav .nav-item').forEach(link => {
+      link.addEventListener('click', () => {
+        if (window.innerWidth <= 768) {
+          closeSidebar();
+        }
+      });
+    });
+  });
+
+  // ── Cmd+K Command Palette ──────────────────────────────────
+  function openCmdPalette() {
+    const backdrop = document.getElementById('cmdPaletteBackdrop');
+    const input = document.getElementById('cmdPaletteInput');
+    if (backdrop) {
+      backdrop.classList.add('active');
+      if (input) {
+        input.value = '';
+        input.focus();
+        filterCmdItems('');
+      }
+    }
+  }
+
+  function closeCmdPalette() {
+    const backdrop = document.getElementById('cmdPaletteBackdrop');
+    if (backdrop) backdrop.classList.remove('active');
+  }
+
+  function handleCmdBackdropClick(e) {
+    if (e.target.id === 'cmdPaletteBackdrop') {
+      closeCmdPalette();
+    }
+  }
+
+  function navigateCmd(url) {
+    closeCmdPalette();
+    window.location.href = url;
+  }
+
+  function filterCmdItems(query) {
+    const q = query.toLowerCase().trim();
+    const items = document.querySelectorAll('.cmd-palette-results .cmd-item');
+    items.forEach(item => {
+      const text = item.textContent.toLowerCase();
+      item.style.display = text.includes(q) ? 'flex' : 'none';
+    });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      e.preventDefault();
+      const backdrop = document.getElementById('cmdPaletteBackdrop');
+      if (backdrop && backdrop.classList.contains('active')) {
+        closeCmdPalette();
+      } else {
+        openCmdPalette();
+      }
+    } else if (e.key === 'Escape') {
+      closeCmdPalette();
+      closeSidebar();
+    }
+  });
+
+  // ── Auto-dismiss alerts ────────────────────────────────────
+  document.querySelectorAll('.alert').forEach(el => {
+    setTimeout(() => {
+      el.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(-6px)';
+    }, 4500);
+    setTimeout(() => el.remove(), 5000);
+  });
+
+  // ── Chart.js Apple typography defaults ─────────────────────
+  if (window.Chart) {
+    Chart.defaults.font.family = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif";
+    Chart.defaults.plugins.legend.labels.usePointStyle = true;
+    Chart.defaults.plugins.legend.labels.padding = 16;
+    Chart.defaults.animation.duration = 800;
+  }
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

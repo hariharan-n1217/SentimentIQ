@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Add Product{% endblock %}
+{% block page_title %}Add New Product{% endblock %}
+{% block breadcrumb %}SentimentIQ › Products › New Product{% endblock %}
+
+{% block content %}
+<div style="max-width:720px; margin:0 auto; width:100%;">
+  <div class="card" style="border-radius:var(--radius-2xl); box-shadow:var(--shadow-md);">
+    <div class="card-header" style="padding:22px 28px;">
+      <div>
+        <span class="card-title" style="font-size:1.15rem;">
+          <i class="fa-solid fa-box-open" style="color:var(--crimson);"></i> Product Specification
+        </span>
+        <div class="text-xs text-muted" style="margin-top:2px;">Register a new product in your workspace catalogue</div>
+      </div>
+      <a href="{{ url_for('admin.products') }}" class="btn btn-ghost btn-sm" style="border:1px solid var(--apple-hairline);">
+        <i class="fa-solid fa-arrow-left"></i> Back to Inventory
+      </a>
+    </div>
+
+    <div class="card-body" style="padding:28px;">
+      <form method="POST" action="{{ url_for('admin.add_product') }}" enctype="multipart/form-data" id="addProductForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <!-- Section 1: General Info -->
+        <div style="font-size:0.75rem; font-weight:700; color:var(--apple-text-tertiary); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:14px;">
+          1. General Product Information
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="name">Product Name <span style="color:var(--crimson);">*</span></label>
+            <input type="text" id="name" name="name" class="form-control"
+                   placeholder="e.g. Puma Smashic Sneakers" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="category_id">Category <span style="color:var(--crimson);">*</span></label>
+            <select id="category_id" name="category_id" class="form-select" required>
+              <option value="">— Select Category —</option>
+              {% for c in categories %}
+              <option value="{{ c.id }}">{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="brand">Brand</label>
+            <input type="text" id="brand" name="brand" class="form-control" placeholder="e.g. Puma, Apple, Sony">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="price">Retail Price (₹ / $)</label>
+            <input type="number" id="price" name="price" class="form-control"
+                   placeholder="0.00" step="0.01" min="0">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="description">Product Description</label>
+          <textarea id="description" name="description" class="form-control"
+                    placeholder="Provide details about features, specifications, and target audience…" rows="3"></textarea>
+        </div>
+
+        <!-- Section 2: Live Ingestion Link -->
+        <div style="font-size:0.75rem; font-weight:700; color:var(--apple-text-tertiary); text-transform:uppercase; letter-spacing:0.06em; margin:24px 0 14px;">
+          2. Live E-Commerce Ingestion Link
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="product_url">
+            <i class="fa-solid fa-link" style="color:var(--crimson); margin-right:4px;"></i> Amazon / Flipkart Product URL
+          </label>
+          <input type="url" id="product_url" name="product_url" class="form-control"
+                 placeholder="https://www.amazon.in/dp/... or https://www.flipkart.com/.../p/...">
+          <div class="text-xs text-muted" style="margin-top:6px;">
+            <i class="fa-solid fa-circle-info"></i> Supplying a live product link enables one-click synchronization of customer feedback into the NLP engine.
+          </div>
+        </div>
+
+        <!-- Section 3: Media Upload -->
+        <div style="font-size:0.75rem; font-weight:700; color:var(--apple-text-tertiary); text-transform:uppercase; letter-spacing:0.06em; margin:24px 0 14px;">
+          3. Product Imagery
+        </div>
+
+        <div class="form-group">
+          <div class="card" id="imgDrop" onclick="document.getElementById('image').click()"
+               style="border:1.5px dashed var(--apple-border-strong); background:rgba(0,0,0,0.015); border-radius:var(--radius-xl); padding:32px 20px; text-align:center; cursor:pointer; transition:var(--transition);">
+            <div id="imgPreviewWrap" style="display:none; margin-bottom:12px;">
+              <img id="imgPreview" style="max-height:140px; border-radius:var(--radius); margin:0 auto; box-shadow:var(--shadow-sm); border:1px solid var(--apple-hairline);">
+            </div>
+            <div id="imgIcon" style="width:48px; height:48px; border-radius:var(--radius-md); background:rgba(0,0,0,0.04); color:var(--apple-text-secondary); display:grid; place-items:center; font-size:1.3rem; margin:0 auto 12px;">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+            </div>
+            <div class="upload-title" id="imgTitle" style="font-weight:700; font-size:0.95rem; color:var(--apple-text); margin-bottom:4px;">
+              Choose a product image or drag &amp; drop
+            </div>
+            <div class="upload-sub" style="font-size:0.8rem; color:var(--apple-text-tertiary);">
+              Supports PNG, JPG, WEBP &bull; Max 8 MB
+            </div>
+          </div>
+          <input type="file" id="image" name="image" accept="image/*" style="display:none;" onchange="previewImage(this)">
+        </div>
+
+        <!-- Sticky Bottom Actions -->
+        <div style="display:flex; gap:12px; margin-top:32px; padding-top:20px; border-top:1px solid var(--apple-hairline);">
+          <button type="submit" class="btn btn-primary btn-lg" style="flex:1; font-weight:700;">
+            <i class="fa-solid fa-floppy-disk"></i> Create Product
+          </button>
+          <a href="{{ url_for('admin.products') }}" class="btn btn-ghost btn-lg" style="border:1px solid var(--apple-hairline);">
+            Cancel
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function previewImage(input) {
+  if (!input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('imgPreview').src = e.target.result;
+    document.getElementById('imgPreviewWrap').style.display = 'block';
+    document.getElementById('imgIcon').style.display = 'none';
+    document.getElementById('imgTitle').textContent = input.files[0].name;
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+</script>
+{% endblock %}
